@@ -1,0 +1,23 @@
+{
+  "owner": "",
+  "brand": "",
+  "higgsfield_voice": {
+    "id": "",
+    "name": ""
+  },
+  "elevenlabs_voice": {
+    "id": "",
+    "name": "",
+    "model": "eleven_multilingual_v2"
+  },
+  "channels": [],
+  "cover": {
+    "brush_font": "",
+    "accent": "0xE20A18"
+  },
+  "local_voice": {
+    "clones_dir": "",
+    "qwen_python": "",
+    "whisper_python": ""
+  }
+}

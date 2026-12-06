@@ -1,0 +1,47 @@
+appId: local.shortspipeline.app
+productName: Shorts Pipeline
+copyright: Copyright 2026
+directories:
+  buildResources: build
+  output: dist
+npmRebuild: false
+# The renderer and its fonts are bundled by Vite into out/, so no node_modules ship in the asar.
+files:
+  - out/**/*
+  - package.json
+extraResources:
+  # The installed app carries its own engine and Python: it never reads the project folder.
+  - from: engine
+    to: engine
+    filter:
+      - "**/*"
+      - "!tests/**"
+      - "!**/__pycache__/**"
+      - "!**/*.pyc"
+  - from: build/runtime/python
+    to: python
+  # The editor's built-in sounds and the caption fonts. The engine looks for both beside its own folder.
+  - from: sfx
+    to: sfx
+  - from: fonts
+    to: fonts
+  # The mascot cutouts for the covers (engine/publish.py).
+  - from: build/icon.png
+    to: icon.png
+win:
+  target: nsis
+  icon: build/icon.ico
+nsis:
+  installerIcon: build/icon.ico
+  uninstallerIcon: build/icon.ico
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-Setup-${version}.${ext}
+# The packaged exe is only ever this app: it cannot be turned into a plain Node, be attached to with a debugger,
+# or be pointed at other code from the command line or the environment.
+electronFuses:
+  runAsNode: false
+  enableNodeCliInspectArguments: false
+  enableNodeOptionsEnvironmentVariable: false
+  onlyLoadAppFromAsar: true

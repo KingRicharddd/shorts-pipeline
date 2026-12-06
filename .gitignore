@@ -1,0 +1,5 @@
+# Installers are published as Releases, never committed.
+*.exe
+*.SHA256.txt
+*.zip
+*.log

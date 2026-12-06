@@ -1,0 +1,19 @@
+Bundled sounds ("Built in" in the sound library)
+================================================
+
+Copied from ClipBait (clip-watcher\sfx) on 2026-12-01. The terms below are what each folder's own manifest.json
+records; nothing here was added from memory.
+
+sfx\earshot\  (50 files)
+  manifest.json records, for every file:
+    "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked
+    2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use
+    incl. commercial, no credit"
+
+sfx\cc0\  (18 files)
+  manifest.json records, for every file: license "cc0", license_url
+  https://creativecommons.org/publicdomain/zero/1.0/ , source "freesound", with each file's title, creator and
+  source_page. Creators named in the manifest: adeluc4, david_werecat, FenrirFangs, insanity54, JacksonMiller0,
+  Kinoton, LloydEvans09, moogy73, ms107, qubodup, Rizzard, roachpowder, Sassaby, XHALE303, zgump.
+
+Keep both manifest.json files beside the sounds: they are the record.

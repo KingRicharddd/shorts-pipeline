@@ -1,0 +1,252 @@
+[
+ {
+  "file": "cut_hit__punch.wav",
+  "earshot_id": "cut_hit/punch",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "glitch__burst.wav",
+  "earshot_id": "glitch/burst",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "impact__blast.wav",
+  "earshot_id": "impact/blast",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "impact__deep.wav",
+  "earshot_id": "impact/deep",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "impact__punch.wav",
+  "earshot_id": "impact/punch",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_glitch__crunchy.wav",
+  "earshot_id": "pro_glitch/crunchy",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_impact__deep.wav",
+  "earshot_id": "pro_impact/deep",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_pop_in__deep.wav",
+  "earshot_id": "pro_pop_in/deep",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_riser__roll.wav",
+  "earshot_id": "pro_riser/roll",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_typing_run__standard.wav",
+  "earshot_id": "pro_typing_run/standard",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_whoosh_big__gritty.wav",
+  "earshot_id": "pro_whoosh_big/gritty",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "reverse_swell__cymbal.wav",
+  "earshot_id": "reverse_swell/cymbal",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "reverse_swell__dark.wav",
+  "earshot_id": "reverse_swell/dark",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "riser__build.wav",
+  "earshot_id": "riser/build",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "riser__tension.wav",
+  "earshot_id": "riser/tension",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "shutter__dslr.wav",
+  "earshot_id": "shutter/dslr",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "shutter__snap.wav",
+  "earshot_id": "shutter/snap",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "sub_drop__808.wav",
+  "earshot_id": "sub_drop/808",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "sub_drop__punch.wav",
+  "earshot_id": "sub_drop/punch",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "swish__blade.wav",
+  "earshot_id": "swish/blade",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "ui_pop__soft.wav",
+  "earshot_id": "ui_pop/soft",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_big__thump_deep.wav",
+  "earshot_id": "whoosh_big/thump_deep",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_fast__heavy.wav",
+  "earshot_id": "whoosh_fast/heavy",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_fast__whip.wav",
+  "earshot_id": "whoosh_fast/whip",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "cut_hit__air.wav",
+  "earshot_id": "cut_hit/air",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "cut_hit__kick.wav",
+  "earshot_id": "cut_hit/kick",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "impact__classic.wav",
+  "earshot_id": "impact/classic",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "impact__metal.wav",
+  "earshot_id": "impact/metal",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "knock__desk.wav",
+  "earshot_id": "knock/desk",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "knock__wood.wav",
+  "earshot_id": "knock/wood",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_impact__air.wav",
+  "earshot_id": "pro_impact/air",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_impact__short.wav",
+  "earshot_id": "pro_impact/short",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_pop_in__knock.wav",
+  "earshot_id": "pro_pop_in/knock",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_pop_in__round.wav",
+  "earshot_id": "pro_pop_in/round",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_riser__air_gate.wav",
+  "earshot_id": "pro_riser/air_gate",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "pro_whoosh_big__windy.wav",
+  "earshot_id": "pro_whoosh_big/windy",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "riser__air.wav",
+  "earshot_id": "riser/air",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "riser__rush.wav",
+  "earshot_id": "riser/rush",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "riser__swell.wav",
+  "earshot_id": "riser/swell",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "shutter__quick.wav",
+  "earshot_id": "shutter/quick",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "swish__flick.wav",
+  "earshot_id": "swish/flick",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "swish__zing.wav",
+  "earshot_id": "swish/zing",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "ui_pop__boop.wav",
+  "earshot_id": "ui_pop/boop",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_big__cape.wav",
+  "earshot_id": "whoosh_big/cape",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_big__gust.wav",
+  "earshot_id": "whoosh_big/gust",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_big__jet.wav",
+  "earshot_id": "whoosh_big/jet",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_big__thump.wav",
+  "earshot_id": "whoosh_big/thump",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_big__thump_airy.wav",
+  "earshot_id": "whoosh_big/thump_airy",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_fast__crisp.wav",
+  "earshot_id": "whoosh_fast/crisp",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ },
+ {
+  "file": "whoosh_fast__tight.wav",
+  "earshot_id": "whoosh_fast/tight",
+  "license": "rendered locally by Earshot 0.4.1 (commit 4ac3d2a); byte-identical to an Earshot 1.0.0 render (checked 2026-11-26). MIT code; per the 1.0 README, rendered audio belongs to whoever rendered it, free for any use incl. commercial, no credit"
+ }
+]

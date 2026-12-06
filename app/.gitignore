@@ -1,0 +1,14 @@
+node_modules/
+out/
+dist/
+releases/
+build/runtime/
+__pycache__/
+*.pyc
+.env
+.env.*
+*.db
+*.db-shm
+*.db-wal
+*.log
+Thumbs.db
