@@ -5,7 +5,8 @@ You are helping the person in front of you set up, run, fix and personalise a de
 ## What is in this folder
 
 - `START HERE.md`: the one page the person read before talking to you.
-- `SETUP.md`: the setup, step by step, with a check after every step. Follow it when they ask to set up.
+- `SETUP.md`: the setup, step by step, with a check after every step. Follow it when they ask to set up on Windows.
+- `MAC.md`: the setup on a Mac. There is no Mac installer: you build the app from `app\` on their Mac. Check which system you are on before anything else (`uname` answers `Darwin` on a Mac), and on a Mac start with `MAC.md`, not `SETUP.md`. The commands in this file and the other guides are written for Windows PowerShell; `MAC.md` gives the Mac ones.
 - `TROUBLESHOOTING.md`: what each failure means and its cure. Read it before diagnosing anything.
 - `MAKE IT YOURS.md`: where every matter of taste lives (settings first, then code) and how to rebuild the app after a code change.
 - `Shorts Pipeline-Setup-*.exe` (or `Shorts.Pipeline-Setup-*.exe`): the installer.

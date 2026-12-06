@@ -16,7 +16,7 @@ If you have your Claude change the app's code for you, your copy becomes a custo
 | File | For |
 |---|---|
 | `START HERE.md` | You. One page. |
-| `CLAUDE.md`, `SETUP.md`, `TROUBLESHOOTING.md`, `MAKE IT YOURS.md` | Your Claude: setup steps, fixes, and how to change the app. |
+| `CLAUDE.md`, `SETUP.md`, `MAC.md`, `TROUBLESHOOTING.md`, `MAKE IT YOURS.md` | Your Claude: setup steps (Windows and Mac), fixes, and how to change the app. |
 | `app\` | The source code. `app\engine\README.md` explains how it works. |
 
 ## What it costs to run
@@ -25,7 +25,7 @@ The app is free. It uses two paid services with your own accounts: OpenRouter (s
 
 ## Notes
 
-- Windows 10 or 11 only.
+- Made for Windows 10 or 11. On a Mac there is no installer: your Claude builds the app from the source with `MAC.md`. That route has not been tested on a Mac yet.
 - The installer is not signed, so Windows shows "Windows protected your PC". Click **More info**, then **Run anyway**.
-- No key or password is ever stored in this repository or in the app's files. Keys live in your own Windows settings.
+- No key or password is ever stored in this repository or in the app's files. Keys live in your own Windows settings (on a Mac, in the Keychain).
 - Provided as is, with no warranty. You are responsible for what you publish and for having the rights to the footage and voice you use.

@@ -1,5 +1,7 @@
 # Setup, step by step (for Claude)
 
+This file is for a Windows PC. On a Mac, follow `MAC.md` instead: it sends you back here for the parts that are the same.
+
 Follow these in order. Each step has **Do**, **Check** and **If it fails**. Do not start a step until the one before it has passed its check. Tell the person where they are ("Step 3 of 8") so they can see the end coming.
 
 Assume the person has Claude and nothing else: no OpenRouter, no ElevenLabs, no Higgsfield, no helper programs. Every account they need is created inside these steps, with the link to open. Give one link and one instruction at a time, and wait for "done" before the next.
@@ -20,7 +22,7 @@ Read `CLAUDE.md` in this folder first if you have not. Its rules about keys appl
 
 **Check:** Windows 10 or 11, `True`, and a winget version number.
 
-**If it fails:** No winget: ask them to open the Microsoft Store, search "App Installer", install or update it, then try again. Not 64-bit Windows 10 or 11: stop, the app cannot run here.
+**If it fails:** No winget: ask them to open the Microsoft Store, search "App Installer", install or update it, then try again. Not 64-bit Windows 10 or 11: stop, the installer cannot run here. On a Mac, follow `MAC.md` instead of this file.
 
 ---
 
