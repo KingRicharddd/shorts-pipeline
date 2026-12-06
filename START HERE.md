@@ -6,7 +6,7 @@ You do not set this up by hand. Your own Claude does it with you, one step at a 
 
 ## What you need before you start
 
-- A Windows 10 or 11 PC. **On a Mac?** It can work, but there is no ready-made installer: your Claude builds the app on your Mac from the source in this folder. That takes longer and has not been done on a Mac before, so expect some trial and error. The three steps below are the same.
+- A Windows 10 or 11 PC. **On a Mac?** It can work, but there is no ready-made installer: your Claude sets the app up from the source in this folder and builds you a small launcher app. You then use Shorts Pipeline in your browser. This has not been done on a Mac before, so expect some trial and error. The three steps below are the same.
 - The Claude desktop app, signed in to your own account (get it at `https://claude.com/download`). That is the only thing you need to have already.
 - A card for two paid accounts. You do not need either yet: Claude gives you the link for each and walks you through signing up.
   - **OpenRouter** (everyone): pays for the script writing, a few cents a Short. Put $5 on it to start.
