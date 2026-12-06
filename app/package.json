@@ -1,7 +1,7 @@
 {
   "name": "shorts-pipeline",
   "productName": "Shorts Pipeline",
-  "version": "0.30.1",
+  "version": "0.31.0",
   "description": "Shorts Pipeline: a local engine and a board that turns trending stories into finished Shorts.",
   "author": "Shorts Pipeline",
   "private": true,
@@ -13,7 +13,7 @@
     "build": "npm run typecheck && electron-vite build",
     "icons": "node scripts/make-icons.mjs",
     "runtime": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-runtime.ps1",
-    "dist": "npm run build && npm run runtime && electron-builder --win && node scripts/stash-release.mjs",
+    "dist": "npm run build && npm run runtime && node scripts/build-info.mjs && electron-builder --win && node scripts/stash-release.mjs",
     "test:engine": "python -m unittest discover -s engine/tests -t ."
   },
   "devDependencies": {

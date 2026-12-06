@@ -19,7 +19,7 @@ const shell = {
   unsaved: (title: string | null): void => void ipcRenderer.send('shell:unsaved', title),
   update: {
     /** Ask GitHub whether a newer version is out. Never throws for a network problem: `error` says why in plain words. */
-    check: (): Promise<{ current: string; latest: string; available: boolean; notes: string; error: string; installed: boolean; ready: boolean }> => ipcRenderer.invoke('shell:update-check'),
+    check: (): Promise<{ current: string; latest: string; available: boolean; notes: string; error: string; installed: boolean; custom: boolean; ready: boolean }> => ipcRenderer.invoke('shell:update-check'),
     /** Download and check the installer of the version the last check found. Resolves '' or why not. */
     download: (): Promise<string> => ipcRenderer.invoke('shell:update-download'),
     /** Close the app, install the downloaded update and open the app again. Resolves why not, or '' (and the app closes). */

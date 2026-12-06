@@ -376,3 +376,4 @@ textarea[readonly] { color: var(--muted); }
 /* The channel pop-up's Remove sits apart from Done, at the far end of the row, so it is never pressed by habit. */
 .chan-dlg .row .chan-remove { margin-left: auto; }
 .update-notes { margin: 0; padding: 8px 10px; max-height: 120px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--line); border-radius: 7px; background: rgba(0, 0, 0, 0.25); font-family: var(--body); color: var(--muted); }
+.update-custom { padding: 5px 10px; border: 1px dashed var(--line); border-radius: 7px; color: var(--muted); white-space: nowrap; }

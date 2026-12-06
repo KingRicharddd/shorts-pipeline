@@ -24,11 +24,15 @@ Read `CLAUDE.md` in this folder first if you have not. Its rules about keys appl
 
 ---
 
-## Step 2. Install the two helper programs
+## Step 2. Install the helper programs
 
-The app uses ffmpeg (makes the video) and yt-dlp (finds and fetches footage). Both are free.
+The app uses ffmpeg (makes the video) and yt-dlp (finds and fetches footage). Git keeps this folder in step with the app's GitHub page, so you always have the newest guides and can carry the person's own changes onto new versions. All three are free.
 
 **Do** (you):
+
+```powershell
+winget install --id Git.Git -e --accept-source-agreements --accept-package-agreements
+```
 
 ```powershell
 winget install --id Gyan.FFmpeg -e --accept-source-agreements --accept-package-agreements
@@ -43,18 +47,52 @@ Windows may ask the person to allow the install. Tell them to click Yes.
 **Check** (in a NEW terminal, so it sees the new programs):
 
 ```powershell
-ffmpeg -version | Select-Object -First 1; ffprobe -version | Select-Object -First 1; yt-dlp --version
+ffmpeg -version | Select-Object -First 1; ffprobe -version | Select-Object -First 1; yt-dlp --version; git --version
 ```
 
-Three version lines.
+Four version lines.
 
 **If it fails:** "not recognized" in a new terminal means the PATH did not update: have them sign out of Windows and back in, then check again.
+
+### Make this folder a git copy (once)
+
+From this folder (the one holding `START HERE.md`):
+
+```powershell
+git rev-parse --is-inside-work-tree
+```
+
+`true` means it already is one. Bring it up to date and go on to step 3:
+
+```powershell
+git pull --ff-only
+```
+
+If it is not (an error instead of `true`), connect it to the app's GitHub page. This is only for a fresh folder nobody has changed yet. If `MY CHANGES.md` exists here, stop and read `MAKE IT YOURS.md` instead.
+
+```powershell
+git init -b main; git remote add origin https://github.com/KingRicharddd/shorts-pipeline.git; git fetch origin --tags
+```
+
+```powershell
+git reset --hard origin/main
+```
+
+That last command replaces the guides and source in this folder with the newest ones from GitHub. It leaves the installer file alone. Read `SETUP.md` again from this point afterwards, in case it changed.
+
+**Check:** `git status` says the branch is up to date with `origin/main` and there is nothing to commit.
 
 ---
 
 ## Step 3. Install the app
 
-**Do:** Ask the person to double-click the `Shorts Pipeline-Setup-...exe` file in this folder. Warn them first: Windows will say "Windows protected your PC" because this is a private app. They click **More info**, then **Run anyway**, then Next through the installer. Tell them not to open the app yet, or to close it if it opens.
+**Do:** First get the newest installer into this folder. This downloads it from the app's GitHub releases (about 150 MB) and is safe to run even if an older installer is already here:
+
+```powershell
+$r = Invoke-RestMethod https://api.github.com/repos/KingRicharddd/shorts-pipeline/releases/latest; $a = $r.assets | Where-Object name -like '*Setup*.exe' | Select-Object -First 1; Invoke-WebRequest $a.browser_download_url -OutFile $a.name; $a.name
+```
+
+It prints the file's name. Then ask the person to double-click that `Shorts.Pipeline-Setup-...exe` file in this folder (the newest version number, if there are two). Warn them first: Windows will say "Windows protected your PC" because this is a private app. They click **More info**, then **Run anyway**, then Next through the installer. Tell them not to open the app yet, or to close it if it opens.
 
 **Check** (you):
 

@@ -3,6 +3,7 @@ out/
 dist/
 releases/
 build/runtime/
+build/build-info.json
 __pycache__/
 *.pyc
 .env

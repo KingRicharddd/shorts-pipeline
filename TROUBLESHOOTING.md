@@ -93,7 +93,9 @@ winget upgrade --id yt-dlp.yt-dlp -e
 - "GitHub is limiting requests": too many checks from that connection in an hour. Wait and press the button again.
 - "The download did not match": a broken download. Press Install update again.
 - The app did not come back after the restart: open it from the Start menu. If it is still the old version, download the newest installer from the GitHub page above and run it by hand (More info, Run anyway). Their data is kept either way.
-- An update replaces the installed app with the standard one from GitHub. Personal values in `house.json` are kept (the app keeps its own copy in `%APPDATA%\Shorts Pipeline\engine\house.json`). Changes made to the code itself (level 3 in `MAKE IT YOURS.md`) are not: see the note there.
+- An update replaces the installed app with the standard one from GitHub. Settings and personal values in `house.json` are kept (the app keeps its own copy in `%APPDATA%\Shorts Pipeline\engine\house.json`).
+- "Version ... is out · ask your Claude" instead of an Install button: this is a custom copy (built from this folder with `MY CHANGES.md` present, or with code that differs from the release). It is never replaced by the button, so their changes cannot be lost. Do "Bringing in a new version" in `MAKE IT YOURS.md`.
+- A custom copy shows the Install button after all: it was built without `MY CHANGES.md` in the folder. Tell them not to press it, put the file back, and rebuild.
 
 **They want to start completely fresh.** Their jobs, audio, video and settings are in `%APPDATA%\Shorts Pipeline\`. Renaming that folder (with the app fully quit) gives a factory-new app and keeps the old data as a backup. Say exactly what will be lost from view and get a clear yes first. Never delete it.
 

@@ -4,11 +4,12 @@ A Windows desktop app that turns over-performing YouTube Shorts in your niche in
 
 ## Get it
 
-1. Download the newest installer from [Releases](https://github.com/KingRicharddd/shorts-pipeline/releases/latest).
-2. Download this repository (green **Code** button, **Download ZIP**), unzip it somewhere permanent, and put the installer in that folder.
-3. Open [START HERE.md](START%20HERE.md). Your own Claude sets everything up with you from there.
+1. Download this repository (green **Code** button, **Download ZIP**) and unzip it somewhere permanent, like `Documents\Shorts Pipeline`.
+2. Open [START HERE.md](START%20HERE.md) and follow its three steps. Your own Claude sets everything up with you from there, including downloading the installer and keeping this folder up to date.
 
-Once installed, the app checks this page for new versions when it opens. **Install update** in the app downloads and installs them.
+Once installed, the app checks this page for new versions when it opens. **Install update** in the app downloads and installs them. Your settings and personal values are kept.
+
+If you have your Claude change the app's code for you, your copy becomes a custom copy: the update button then only tells you a new version is out, and your Claude merges it in underneath your changes, so nothing you changed is lost. `MAKE IT YOURS.md` explains how.
 
 ## What is in here
 

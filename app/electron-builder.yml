@@ -28,6 +28,9 @@ extraResources:
   # The mascot cutouts for the covers (engine/publish.py).
   - from: build/icon.png
     to: icon.png
+  # Whether this is the standard build or someone's own (scripts/build-info.mjs); the updater reads it.
+  - from: build/build-info.json
+    to: build-info.json
 win:
   target: nsis
   icon: build/icon.ico

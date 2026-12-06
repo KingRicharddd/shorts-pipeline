@@ -1,5 +1,5 @@
 import { execFileSync, spawn } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, screen, session, shell, Tray } from 'electron'
@@ -115,6 +115,14 @@ let quitting = false
 let quitDone = false
 /** The checked installer to run as the app exits (Restart to update); '' = an ordinary quit. */
 let installOnQuit = ''
+/** True for a copy built from changed code (scripts/build-info.mjs): the update button must never replace it. */
+const CUSTOM = ((): boolean => {
+  try {
+    return JSON.parse(readFileSync(join(process.resourcesPath, 'build-info.json'), 'utf8')).custom === true
+  } catch {
+    return false
+  }
+})()
 let recreating = false
 /** The Short whose editor holds changes that are not saved, as the page last said ('' = none). Only ever used to word
  *  a question the user can answer either way: the page cannot stop a reload or a quit, it can only cause the asking. */
@@ -497,11 +505,12 @@ if (REMOTE_CONTROLLED || !app.requestSingleInstanceLock()) {
     if (!fromOwnPage(e)) throw new Error('Not allowed.')
     const info = await update.check(app.getVersion())
     shellLog(`update check: current ${info.current}, latest ${info.latest || 'unknown'}${info.error ? `, ${info.error}` : ''}`)
-    return { ...info, installed: INSTALLED, ready: update.readyInstaller() !== '' }
+    return { ...info, installed: INSTALLED, custom: CUSTOM, ready: !CUSTOM && update.readyInstaller() !== '' }
   })
   ipcMain.handle('shell:update-download', async (e) => {
     if (!fromOwnPage(e)) throw new Error('Not allowed.')
     if (!INSTALLED) return 'This is a working copy, not an installed app, so there is nothing to update.'
+    if (CUSTOM) return 'This copy has your own changes, so it is not replaced from here. Ask your Claude to bring in the new version.'
     const why = await update.download(join(app.getPath('userData'), 'updates'), (pct) => {
       if (win && !win.isDestroyed()) win.webContents.send('shell:update-progress', pct)
     })
@@ -511,7 +520,7 @@ if (REMOTE_CONTROLLED || !app.requestSingleInstanceLock()) {
   ipcMain.handle('shell:update-restart', async (e) => {
     if (!fromOwnPage(e)) throw new Error('Not allowed.')
     const installer = update.readyInstaller()
-    if (!INSTALLED || !installer) return 'There is no downloaded update to install.'
+    if (!INSTALLED || CUSTOM || !installer) return 'There is no downloaded update to install.'
     if (!(await mayLoseEdits('Quit'))) return ''
     installOnQuit = installer
     app.quit()

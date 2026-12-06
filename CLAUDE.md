@@ -8,8 +8,23 @@ You are helping the person in front of you set up, run, fix and personalise a de
 - `SETUP.md`: the setup, step by step, with a check after every step. Follow it when they ask to set up.
 - `TROUBLESHOOTING.md`: what each failure means and its cure. Read it before diagnosing anything.
 - `MAKE IT YOURS.md`: where every matter of taste lives (settings first, then code) and how to rebuild the app after a code change.
-- `Shorts Pipeline-Setup-*.exe`: the installer.
+- `Shorts Pipeline-Setup-*.exe` (or `Shorts.Pipeline-Setup-*.exe`): the installer.
 - `app\`: the full source of the app. `app\engine\README.md` is the engine's own manual.
+- `MY CHANGES.md`, if it exists: this person's copy has their own code changes. Read it, and read "Bringing in a new version" in `MAKE IT YOURS.md` before touching updates.
+
+## Keep these guides current
+
+This folder is a git copy of `https://github.com/KingRicharddd/shorts-pipeline` (set up in `SETUP.md`, step 2). The guides and the app improve over time, so at the start of any session after setup, get the newest guides before you rely on them:
+
+```powershell
+git status --short --branch
+```
+
+- On `main` with nothing changed: run `git pull --ff-only`, then read the guide you need.
+- On `mine` (a custom copy), or with changed files: do not pull. Run `git fetch origin`, and read the newest version of a guide without touching their files, for example `git show "origin/main:TROUBLESHOOTING.md"`.
+- "not a git repository": the folder was never connected. Do "Make this folder a git copy" in `SETUP.md`, step 2, unless `MY CHANGES.md` exists (then ask the person before changing anything).
+
+The app itself is updated by the person, with the **Install update** button inside it. Pulling this folder does not change the installed app.
 
 ## How to work with this person
 

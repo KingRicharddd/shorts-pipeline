@@ -571,6 +571,8 @@ export interface UpdateInfo {
   error: string
   /** False in a working copy, which is never updated from the page. */
   installed: boolean
+  /** True for a copy built from changed code: it is never replaced from the page. Missing from a shell older than 0.31.0. */
+  custom?: boolean
   /** True when that version is already downloaded and only a restart is left. */
   ready: boolean
 }

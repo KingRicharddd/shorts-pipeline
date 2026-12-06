@@ -81,6 +81,12 @@ function Action({ k }: { k: Known }): ReactElement | null {
         ↻ Restart to finish update
       </button>
     )
+  if (k.info?.available && k.info.installed && k.info.custom)
+    return (
+      <span className="small update-custom" title="This copy has your own changes, so the new version is not installed over it. Ask your Claude: Bring in the new version of Shorts Pipeline.">
+        ▲ Version {k.info.latest} is out · ask your Claude
+      </span>
+    )
   if (k.info?.available && k.info.installed)
     return (
       <button className="btn hot" type="button" onClick={() => void install()}>
@@ -116,7 +122,9 @@ export function UpdatePanel(): ReactElement | null {
             ? `▲ ${i.error}`
             : i.available
               ? i.installed
-                ? `▲ Version ${i.latest} is available. You have ${i.current}.`
+                ? i.custom
+                  ? `▲ Version ${i.latest} is out. You have ${i.current}, with your own changes, so it is not replaced from here. Ask your Claude: "Bring in the new version of Shorts Pipeline." It keeps your changes.`
+                  : `▲ Version ${i.latest} is available. You have ${i.current}.`
                 : `Version ${i.latest} is out. This is a working copy (${i.current}), so it is not updated from here.`
               : `✓ You have the newest version (${i.current}).`
   return (
