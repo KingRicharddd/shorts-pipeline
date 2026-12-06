@@ -75,7 +75,7 @@ git init -b main; git remote add origin https://github.com/KingRicharddd/shorts-
 ```
 
 ```powershell
-git reset --hard origin/main
+git reset --hard origin/main; git branch --set-upstream-to=origin/main
 ```
 
 That last command replaces the guides and source in this folder with the newest ones from GitHub. It leaves the installer file alone. Read `SETUP.md` again from this point afterwards, in case it changed.
