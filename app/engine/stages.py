@@ -31,12 +31,13 @@ A worker must be safe to run again from the top (retry, or a restart after a cra
 """
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Optional
 
-from . import assemble, breakdown, clips, footage, framing, games, links, master, match, own, places, procs, qc, research, rewrite, shots, things, voice
+from . import assemble, audit, breakdown, clips, footage, framing, games, links, master, match, own, places, procs, qc, research, rewrite, shots, things, voice
 from .errors import EngineStopping, JobCancelled, StageFailed
 from .openrouter import ModelError
 from .samples import REWRITES, SHOT_SOURCES, SHOT_WHAT, SRC_THIRD
@@ -177,16 +178,19 @@ def fake_script(job: JobInfo, ctx: "StageContext") -> None:
 
 Researcher = Callable[[str, str, str, str], dict[str, Any]]
 ClipFinder = Callable[..., dict[str, Any]]
+Auditor = Callable[[dict[str, Any], dict[str, Any], str], dict[str, Any]]
 
 
 def make_script(runner: rewrite.Runner = rewrite.run, researcher: Optional[Researcher] = None,
-                clip_finder: Optional[ClipFinder] = None) -> Callable[[JobInfo, "StageContext"], None]:
+                clip_finder: Optional[ClipFinder] = None, auditor: Optional[Auditor] = None) -> Callable[[JobInfo, "StageContext"], None]:
     """The real Script worker. `runner(breakdown, model, previous, feedback)` does the paid call,
     `researcher(title, published, said, model)` the web research for a source that is too short (research.run) and
     `clip_finder(clips, story, cache, models, log=..., burned_captions=...)` settles where each played clip comes
-    from (clips.resolve). The stage table passes the real three. A worker made without a researcher adds no
-    research, and one made without a clip finder treats every line as the narrator's: so a test that passes only
-    its own runner can never reach the network."""
+    from (clips.resolve). `auditor(breakdown, draft, model)` is the AI audit of a draft that passed its checks
+    (audit.run): one more paid call that rewords what sounds machine-written, and a hard ban it leaves behind fails
+    the draft like any other check. The stage table passes the real four. A worker made without a researcher adds
+    no research, one made without a clip finder treats every line as the narrator's, and one made without an auditor
+    sends the draft on as written: so a test that passes only its own runner can never reach the network."""
 
     def settle_clips(job: JobInfo, ctx: "StageContext", b: dict[str, Any]) -> list[dict[str, Any]]:
         """Where each played clip of the source comes from, settled once per job and kept (`jobs.clips`)."""
@@ -293,6 +297,26 @@ def make_script(runner: rewrite.Runner = rewrite.run, researcher: Optional[Resea
                 elif used:
                     ctx.log(f"Added from research: {len(used)} facts, about {max(0.0, seconds - shape['estimate']):.0f} s. Each is listed with its source in the Script section")
 
+        def audited(r: dict[str, Any], model: str) -> dict[str, Any]:
+            """The draft after the AI audit (audit.run), with what the audit did said in the job history."""
+            r = auditor(b, r, model)
+            a = r.get("audit") or {}
+            d.add_cost(float(a.get("cost") or 0.0))
+            if a.get("ran"):
+                ctx.log(f"AI audit by {model}: ${a['cost']:.4f} ({a['tokens_in']:,} tokens in, {a['tokens_out']:,} out)")
+            if a.get("used"):
+                ctx.log(f"AI audit: {a['changed']} of {a['blocks']} blocks reworded to sound less machine-written. Lint before: {a['before']}. After: {a['after']}. {a.get('why') or ''}".strip())
+            else:
+                ctx.log(f"AI audit: the draft stands as written, because {a.get('why') or 'nothing was changed'}. Lint: {a.get('before') or 'not run'}")
+            for m in a.get("measures") or []:
+                ctx.log(f"AI audit note (not a failed check): {m}")
+            for k in a.get("kept") or []:
+                ctx.log(f"AI audit kept on purpose: {k}")
+            for f in a.get("flags") or []:
+                ctx.log(f"The auditor flags for you: {f}")
+            ctx.keep("AI audit", json.dumps(a, ensure_ascii=False))
+            return r
+
         for attempt in (1, 2):  # a draft that fails its checks gets one more go, told what was wrong
             ctx.progress(10 if attempt == 1 else 55)
             try:
@@ -304,6 +328,8 @@ def make_script(runner: rewrite.Runner = rewrite.run, researcher: Optional[Resea
             ctx.log(f"Script by {model}: ${r['cost']:.4f} ({r['tokens_in']:,} tokens in, {r['tokens_out']:,} out)")
             ctx.keep(f"Checks on draft {attempt}", f"{len(r['script'].split())} words, {r['match']}% match to the source, written to {r.get('mode') or shape['mode']} "
                      f"(estimated {r.get('seconds') or '?'} s; the source alone {shape['estimate']} s). Checks failed: {r['problems'] or 'none'}.")
+            if auditor is not None and r["script"] and not r["problems"]:
+                r = audited(r, model)
             if r["script"] and not r["problems"]:
                 if not d.set_written_script(r["script"], previous):
                     return kept()
@@ -808,7 +834,7 @@ def real_assemble(job: JobInfo, ctx: "StageContext") -> None:
 STAGES: list[Stage] = [
     Stage(0, "scan", "Scan", "Channels checked, over-performers found", "none"),
     Stage(1, "breakdown", "Breakdown", "Transcript, beats, what is on screen", "net", work=make_breakdown()),
-    Stage(2, "script", "Script", "30% rewrite. Waits for your OK", "net", gate=True, work=make_script(rewrite.run, research.run, clips.resolve)),
+    Stage(2, "script", "Script", "30% rewrite. Waits for your OK", "net", gate=True, work=make_script(rewrite.run, research.run, clips.resolve, audit.run)),
     Stage(3, "voice", "Voice", "Chunks through your cloned voice", "net", work=real_voice),
     Stage(4, "master", "Master", "Stitch, level to -14 LUFS", "cpu", work=real_master),
     Stage(5, "shots", "Shot plan", "Shots timed to the voice", "net", work=shots_worker()),

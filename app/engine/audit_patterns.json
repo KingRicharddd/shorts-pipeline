@@ -1,0 +1,1948 @@
+{
+ "limits": {
+  "contraction_rate_pct": 80,
+  "sentence_len_cv": 0.38,
+  "fragments_per_1000w": 5,
+  "mic_drop_paragraph_pct": 12,
+  "triplets_per_1000w": 10,
+  "question_then_short_answer_per_1000w": 4,
+  "longest_same_length_run": 6,
+  "sentence_len_max": 60,
+  "joiner_opener_pct": 8
+ },
+ "patterns": [
+  {
+   "id": "not-x-its-y",
+   "cat": "contrast",
+   "sev": 1,
+   "re": "(?:\\b(?:isn't|aren't|wasn't|weren't|is not|are not|was not)|'s not|'re not|'m not)\\b[^.!?;:]{1,70}[,.;:!?]\\s+(?:but\\s+)?(?:it|this|that|they|he|she|you|we)(?:'s|'re| is| are| was)\\b",
+   "why": "The 'It's not X, it's Y' reveal. House hard ban, and the most recognised AI shape there is.",
+   "fix": "Nobody claimed X: delete X and say Y with its reason. X is a real belief: name who holds it and use a plain 'but'."
+  },
+  {
+   "id": "not-just-but",
+   "cat": "contrast",
+   "sev": 1,
+   "re": "\\bnot (?:just|only|merely|simply)\\b[^.!?]{1,80}\\b(?:but|it's|they're|it is|you're)\\b",
+   "why": "'Not just X, but Y' is the same reveal with a bonus.",
+   "fix": "Join the two facts with 'and', 'plus' or 'on top of that', or lead with the better fact."
+  },
+  {
+   "id": "isnt-just",
+   "cat": "contrast",
+   "sev": 2,
+   "re": "\\b(?:isn't|aren't|wasn't|weren't|is not|are not|was not|it's not|that's not|this is not) (?:just|merely|simply) (?:a|an|the|about|another)\\b",
+   "why": "'Isn't just a...' sets up a strawman so the next line can knock it down.",
+   "fix": "Say what the thing is or does. Drop the thing it supposedly isn't."
+  },
+  {
+   "id": "no-x-no-y-just-z",
+   "cat": "contrast",
+   "sev": 1,
+   "re": "\\bNo [^.!?,]{1,30}[.,] No [^.!?,]{1,30}[.,] (?:(?:And )?No [^.!?,]{1,30}[.,] )?(?:Just|Only|Nothing but)\\b|\\bNot (?:a |an |the )?[^.!?]{1,25}\\. Not (?:a |an |the )?[^.!?]{1,25}\\.",
+   "why": "Stacked negations then a reveal. Ad-copy cadence, and it's fragments.",
+   "fix": "One sentence with 'without' or 'there's no': 'The zones load into each other without a loading screen.'",
+   "i": false
+  },
+  {
+   "id": "more-than-just",
+   "cat": "contrast",
+   "sev": 2,
+   "re": "\\bmore than (?:just|simply|merely)\\b|\\bgo(?:es)? (?:far |well )?beyond\\b|\\bso much more than\\b",
+   "why": "Claims the thing is bigger than expected instead of saying what it does.",
+   "fix": "Name what it covers: 'The Atlas holds your whole endgame, maps included.'"
+  },
+  {
+   "id": "less-x-more-y",
+   "cat": "contrast",
+   "sev": 2,
+   "re": "\\bless (?:like |of |about )(?:a |an )?[^.!?,]{1,30},? (?:and |but )?more (?:like|of|about)\\b",
+   "why": "Nobody says 'less like X, more like Y' out loud.",
+   "fix": "'It plays like Y with a bit of X in there.'"
+  },
+  {
+   "id": "rather-than",
+   "cat": "contrast",
+   "sev": 3,
+   "re": "\\brather than\\b",
+   "why": "Fine once. Dense use is a model habit and it's a written-register phrase.",
+   "fix": "'Instead of' for a real swap, otherwise say what it is and drop the other half.",
+   "allow": 1
+  },
+  {
+   "id": "arguing-with-no-one",
+   "cat": "contrast",
+   "sev": 2,
+   "re": "\\b(?:some|many|critics|skeptics|you) (?:might|may|will|would|could) (?:say|argue|think|be thinking|wonder|ask)\\b|\\bi know what you're thinking\\b|\\bhear me out\\b|\\bbefore you (?:come at|leave a comment|click away)\\b|\\bcontrary to popular belief\\b|\\bat first glance\\b|\\bon the surface\\b",
+   "why": "An invented objector, so the script can rebut them.",
+   "fix": "If a real person or camp said it, name them. If nobody did, cut the objection and give the fact."
+  },
+  {
+   "id": "mirrored-on-one-hand",
+   "cat": "contrast",
+   "sev": 2,
+   "re": "\\bon (?:the )?one hand\\b|\\bon the other hand\\b|\\bon the flip side\\b",
+   "why": "Both-sides scaffolding. Written register.",
+   "fix": "Name the two camps and what each says, then land where the sources land."
+  },
+  {
+   "id": "question-fragment-reveal",
+   "cat": "reveal",
+   "sev": 2,
+   "re": "(?:^|[.!?] +|\\.\\.\\. *)(?:And |But |So )?(?:The|My|Your|Our|That|This) (?:[a-z'\\-]+ ){0,2}[a-z'\\-]+\\? ",
+   "why": "'The catch? ...' A question fragment the writer answers in the next breath.",
+   "fix": "Say it as one sentence: 'It does need level 80 to unlock, though.'",
+   "i": false
+  },
+  {
+   "id": "one-word-question",
+   "cat": "reveal",
+   "sev": 1,
+   "re": "(?:^|[.!?] +|\\.\\.\\. *)(?:And |But |So )?(?:Honestly|Seriously|Really|Translation|Spoiler|Result|Verdict|Why|How|Sound familiar|Surprised|The kicker|Plot twist)\\? ",
+   "why": "Staged one-word question. 'And honestly?' is a known newer-model tic.",
+   "fix": "Delete it and keep the verdict. An inline 'honestly,' that carries real attitude is fine.",
+   "i": false
+  },
+  {
+   "id": "heres-the-thing",
+   "cat": "reveal",
+   "sev": 1,
+   "re": "\\bhere(?:'s| is) (?:the (?:kicker|twist|truth|secret|reality|bottom line|key|takeaway|rub|crazy part|wild part|uncomfortable truth|part (?:nobody|no one))|where (?:it|things) gets? (?:really |even )?(?:interesting|wild|weird|tricky|good|complicated|crazy|spicy)|what (?:nobody|no one|they) (?:tells?|told|won't tell|aren't telling|don't tell))\\b",
+   "why": "An announcer line. It promises a point instead of making it.",
+   "fix": "Delete the run-up. Start the sentence on its subject."
+  },
+  {
+   "id": "heres-the-thing-soft",
+   "cat": "reveal",
+   "sev": 2,
+   "re": "\\b(?:and |but )?here(?:'s| is) the (?:thing|catch|deal|problem|issue)\\b",
+   "why": "The most-cited announcer line. People do say it, so one can survive if it earns it.",
+   "fix": "Usually delete. 'The catch is that...' as a plain sentence is fine."
+  },
+  {
+   "id": "heres-the-best-part",
+   "cat": "reveal",
+   "sev": 3,
+   "re": "\\bhere's the (?:best|fun|good|cool|nice) part\\b|\\b(?:and )?the best part is\\b",
+   "why": "House-approved aside, but once a script at most.",
+   "fix": "Keep one. Turn the others into plain statements.",
+   "allow": 0.4
+  },
+  {
+   "id": "heres-why-what-how",
+   "cat": "reveal",
+   "sev": 3,
+   "re": "\\bhere's (?:why|what|how|where)\\b",
+   "why": "A signpost. Fine once or twice; a habit when every section has one.",
+   "fix": "Start on the fact. Keep it only where the viewer truly needs the heads-up.",
+   "allow": 1.5
+  },
+  {
+   "id": "lets-dive-in",
+   "cat": "announcer",
+   "sev": 1,
+   "re": "\\b(?:dive|diving|delve|delving) (?:right |deep |straight |deeper |back )?in(?:to)?\\b|\\b(?:let's|let us|we'll|i'll|we're going to|i'm going to) (?:quickly |really |actually )?unpack\\b|\\bwithout further ado\\b|\\bbuckle up\\b|\\bstrap in\\b|\\blet's (?:get started|jump (?:right |straight )?in(?:to it)?|get (?:right |straight )?into it)\\b|\\bgrab (?:a|your) (?:coffee|snack|drink)\\b",
+   "why": "Stock video-intro filler. The most cited 'AI script' opener.",
+   "fix": "Delete it and open on the first useful fact."
+  },
+  {
+   "id": "lets-break-it-down",
+   "cat": "announcer",
+   "sev": 2,
+   "re": "\\b(?:let's|let me|we'll|i'll|we're going to|i'm going to|i want to) (?:quickly |really |actually |just )?(?:break (?:it|this|that|them|things|all of (?:it|this))? ?down|take a (?:closer |deeper |quick |deep )?look|explore|walk (?:you )?through|go through everything)\\b|\\ba (?:closer|deeper) look\\b",
+   "why": "Announces the structure instead of starting it.",
+   "fix": "Start on the content. One plain roadmap sentence is fine in a long-form video."
+  },
+  {
+   "id": "in-this-video",
+   "cat": "announcer",
+   "sev": 3,
+   "re": "\\bin (?:this|today's) (?:video|guide|episode|short)\\b|\\btoday,? (?:we're|we'll|we are|i'm|i'll|i am)\\b|\\bby the end of this (?:video|guide)\\b|\\bstick around\\b|\\bstay (?:till|until|to) the end\\b|\\bthis video will\\b",
+   "why": "Agenda line. One short roadmap in a long video is tolerated.",
+   "fix": "Cut it in shorts. In long-form keep one, with the real topics in plain words.",
+   "allow": 0.4
+  },
+  {
+   "id": "signpost-bridge",
+   "cat": "bridge",
+   "sev": 3,
+   "re": "\\b(?:now,? )?let's (?:talk about|move on(?: to)?|turn to|look at|start with|get into|go over|shift gears|circle back)\\b|\\bmoving on(?: to)?\\b|\\bnext up\\b|\\bwhich brings (?:us|me) to\\b|\\bwith that (?:said|out of the way|covered|in mind)\\b|\\bnow that (?:we've|you've|that's)\\b|\\bhaving (?:covered|explored|looked at|said that)\\b|\\bspeaking of (?:which|that)\\b|\\bso,? with (?:all )?that\\b|\\bfirst things first\\b|\\blast but not least\\b",
+   "why": "A bridge that carries no content. A few are human; one per section is a template.",
+   "fix": "Open the next section on its first fact, or use a bridge that says how it connects (after that, so, the one catch is).",
+   "allow": 1.5
+  },
+  {
+   "id": "why-does-this-matter",
+   "cat": "reveal",
+   "sev": 1,
+   "re": "\\bwhy does (?:this|that|it|any of this) matter\\b|\\bso what does (?:this|that|it) (?:all )?mean\\b|\\bwhat does (?:this|that|it) mean for you\\b|\\bso,? what(?:'s| has| is)? (?:actually )?chang(?:ed|ing)\\?|\\bso why (?:should you care|does it work)\\?|\\bwhat's the catch\\?|\\bthe (?:result|upshot|takeaway|answer|reason|solution|problem|catch|kicker|twist)\\? ",
+   "why": "Self-posed question, self-answered. The answer was the point.",
+   "fix": "Say the consequence: 'It changes how trading works for everybody.'"
+  },
+  {
+   "id": "this-matters",
+   "cat": "reveal",
+   "sev": 2,
+   "re": "\\b(?:and )?(?:this|that|it) (?:really |actually )?matters\\b|\\bhere's why (?:this|that|it) matters\\b|\\bwhy (?:this|that|it) matters\\b|\\b(?:this|that) is (?:huge|massive|a big deal|a game changer|key|crucial)\\b|\\bthat's (?:huge|massive|a big deal|key|crucial)\\b|\\bthis is where (?:it|things) gets?\\b|\\band (?:this|that) is (?:important|where)\\b",
+   "why": "Tells the viewer the fact is important instead of showing what it changes.",
+   "fix": "Give the consequence for the player, or just end on the fact."
+  },
+  {
+   "id": "let-that-sink-in",
+   "cat": "closer",
+   "sev": 1,
+   "re": "\\blet that sink in\\b|\\bread that again\\b|\\bfull stop\\b|\\byes,? you (?:read|heard) that (?:right|correctly)\\b|\\bno,? that's not a typo\\b|\\blet me (?:say|repeat) that again\\b|\\bi'll say (?:it|that) again\\b",
+   "why": "Orders the listener to be impressed.",
+   "fix": "Delete it. If the number is striking, give the comparison that makes it striking."
+  },
+  {
+   "id": "think-about-that",
+   "cat": "closer",
+   "sev": 3,
+   "re": "\\bthink about (?:that|it)(?: for a (?:second|moment|minute|sec))?\\b",
+   "why": "Tolerated once in a long essay (it's in an approved script).",
+   "fix": "Keep one at most. Prefer the comparison that does the work.",
+   "allow": 0.4
+  },
+  {
+   "id": "narrating-your-own-point",
+   "cat": "closer",
+   "sev": 1,
+   "re": "\\b(?:and )?that's the (?:whole|entire|real|actual) (?:point|trap|game|ballgame|story|trick|secret|chain|thing|lesson|problem|deal|picture|idea|loop)\\b|\\bthat's the (?:mindset shift|takeaway|lesson|bottom line|key (?:here|takeaway)|big one|magic)\\b|\\bthat's what (?:this|it) (?:is|was|comes down to)(?: really| all)? ?(?:about)?\\b|\\bthe (?:key |main |big |real |biggest )?takeaway (?:here )?is\\b|\\bthat's the (?:first |main |one |big )?thing to take away\\b|\\bturns (?:a|an|every) \\w+ into (?:a|an) \\w+\\.|\\bthe real (?:question|issue|point|lesson) is\\b|\\bthe real story is (?:that|this)\\b|\\bthe bottom line is\\b|\\bsimple as that\\b|\\bit's (?:really )?that simple\\b|\\b(?:and )?that changes everything\\b|\\bthat's (?:the|what makes it) (?:beauty|magic|genius) of\\b|\\bthis is the (?:whole|entire) (?:point|reason|game)\\b|\\bin one sentence\\b|\\band that(?:'s| is) (?:exactly )?(?:the point|why it works|what makes)\\b",
+   "why": "Narrating your own point. House hard ban ('and that's the whole trap in one sentence').",
+   "fix": "Make the point and stop. End the paragraph on its last real fact."
+  },
+  {
+   "id": "mic-drop-word-repeat",
+   "cat": "closer",
+   "sev": 2,
+   "re": "\\b((?:\\w+ ){1,2}\\w+)\\. (?:Not|Just|Only|Exactly)? ?\\1\\.",
+   "why": "Echo fragment for effect ('Two years. Two years.').",
+   "fix": "Say it once."
+  },
+  {
+   "id": "staged-candor",
+   "cat": "tone",
+   "sev": 3,
+   "re": "\\b(?:let's be (?:real|honest|clear)|i'll be (?:honest|real|straight)(?: with you)?|to be (?:honest|fair|clear|frank|blunt)|i'm not (?:going to|gonna) lie|not gonna lie|real talk|truth be told|if i'm (?:being )?honest|i want to be (?:honest|clear|upfront|real)|make no mistake|the (?:truth|reality|fact) is|let me be (?:clear|honest|straight|real)|the honest (?:answer|version|truth)|i'll level with you|in all honesty|quite frankly|frankly)\\b",
+   "why": "Announcing honesty makes it sound less honest. Once is human.",
+   "fix": "Delete the label and keep the verdict.",
+   "allow": 0.6
+  },
+  {
+   "id": "honestly-budget",
+   "cat": "filler",
+   "sev": 3,
+   "re": "\\bhonestly\\b",
+   "why": "House-approved inline aside. Over budget it turns into a tic.",
+   "fix": "Keep the ones that carry real attitude. Never add any.",
+   "allow": 3
+  },
+  {
+   "id": "look-opener",
+   "cat": "filler",
+   "sev": 3,
+   "re": "(?:^|[.!?] +|\\.\\.\\. *)(?:But |And |So )?Look, ",
+   "why": "House-approved once in a while; a reflex opener is the new 'Right.'",
+   "fix": "Keep one. Start the others on the subject.",
+   "allow": 1,
+   "i": false
+  },
+  {
+   "id": "right-reset",
+   "cat": "filler",
+   "sev": 1,
+   "re": "(?:^|[.!?] +|\\.\\.\\. *)Right[.,] ",
+   "why": "The 'Right.' reset. House hard ban.",
+   "fix": "Delete it.",
+   "i": false
+  },
+  {
+   "id": "okay-so-reset",
+   "cat": "filler",
+   "sev": 3,
+   "re": "(?:^|[.!?] +|\\.\\.\\. *)(?:(?:Okay|OK|Alright|All right)[,.]? (?:so |now |then )?|(?:Now|So|Well|Anyway), )",
+   "why": "A verbal reset. Natural a few times, a tic when every section opens on one.",
+   "fix": "Vary it: open most sections on their first fact.",
+   "allow": 2,
+   "i": false
+  },
+  {
+   "id": "recap-conclusion",
+   "cat": "ending",
+   "sev": 1,
+   "re": "\\bin conclusion\\b|\\bto sum (?:up|it (?:all )?up)\\b|\\bin summary\\b|\\bto summari[sz]e\\b|\\ball in all\\b|\\bat the end of the day\\b|\\bwhen all is said and done\\b|\\ball things considered\\b|\\b(?:so )?there you have it\\b|\\bthat's a wrap\\b|\\buntil next time\\b|\\bto recap\\b|\\b(?:long story short|in a nutshell)\\b|\\bthat's (?:it|all) for (?:today|this (?:video|one))\\b|\\bto wrap (?:things |it |this )?up\\b",
+   "why": "Announced recap or stock sign-off. The viewer just heard all of it.",
+   "fix": "End on the last new fact, the next step, or the real question to the viewer."
+  },
+  {
+   "id": "ultimately-overall",
+   "cat": "ending",
+   "sev": 2,
+   "re": "(?:^|[.!?] +|\\.\\.\\. *)(?:So,? |And )?(?:Overall|In short|In the end|All told|Bottom line)[,:]",
+   "why": "Summary marker. Usually sits in front of something already said.",
+   "fix": "Delete the marker. If the sentence repeats an earlier one, delete the sentence.",
+   "i": false
+  },
+  {
+   "id": "looking-ahead",
+   "cat": "ending",
+   "sev": 1,
+   "re": "\\blooking (?:ahead|forward|to the future)\\b|\\bonly time will tell\\b|\\bthe future (?:looks|is|remains) (?:bright|promising|uncertain)\\b|\\bremains to be seen\\b|\\bdespite (?:these|its|the|some) (?:challenges|setbacks|flaws|issues)\\b|\\bstay tuned\\b|\\bas (?:the game|the genre|it|things|the meta) continues? to (?:evolve|grow)\\b|\\bpoised to\\b|\\bone thing is (?:certain|clear|for sure)\\b|\\bthe journey (?:is just|has only just|continues)\\b|\\bjust (?:the beginning|getting started|scratching the surface)\\b",
+   "why": "Upbeat forward-looking close with no content in it.",
+   "fix": "Give the real planned thing from the sources with its date, or end on the last fact."
+  },
+  {
+   "id": "whether-youre",
+   "cat": "ending",
+   "sev": 1,
+   "re": "\\bwhether you(?:'re| are)\\b[^.!?]{1,70}\\bor\\b|\\bno matter (?:who you are|your (?:skill|playstyle|level|experience)|how you play)\\b|\\bregardless of (?:your|skill|experience)\\b|\\bseasoned (?:veteran|player|pro|gamer)s?\\b|\\b(?:has|have|there's|offers) (?:it all|something for everyone)\\b|\\band everything in between\\b|\\b(?:newcomers?|beginners?) and veterans? alike\\b|\\balike\\.",
+   "why": "Addresses everyone, which means nobody. Brochure line.",
+   "fix": "Say who the video is for, or say what holds for both: 'The scaling holds up solo and in a group.'"
+  },
+  {
+   "id": "false-range",
+   "cat": "structure",
+   "sev": 3,
+   "re": "\\bfrom [^.!?,]{2,40} to [^.!?,]{2,40}(?:,| to [^.!?,]{2,40},)",
+   "why": "'From X to Y' as a fake range. Real numeric ranges are fine.",
+   "fix": "List the actual things, or use 'or'.",
+   "allow": 1
+  },
+  {
+   "id": "participle-tail-significance",
+   "cat": "structure",
+   "sev": 1,
+   "re": ",\\s+(?:further |thereby |thus |ultimately |effectively )?(?:highlighting|underscoring|emphasi[sz]ing|showcasing|reflecting|demonstrating|illustrating|signal(?:l)?ing|cementing|solidifying|reinforcing|marking|paving the way|contributing to|fostering|underlining|symboli[sz]ing|exemplifying|shaping|transforming|elevating|setting the stage|ushering)\\b",
+   "why": "The trailing '-ing' clause that bolts significance onto a fact.",
+   "fix": "End the sentence at the fact. If the tail holds real information, make it a second clause with 'and' or 'because'."
+  },
+  {
+   "id": "participle-tail-utility",
+   "cat": "structure",
+   "sev": 3,
+   "re": ",\\s+(?:allowing|enabling|ensuring|making (?:it|them|this|that|your|the)|creating|offering|providing|giving (?:you|players|it)|leaving (?:you|players|it)|letting (?:you|players)|turning|adding|helping)\\b",
+   "why": "Trailing '-ing' clause. Normal now and then; a rhythm tic when every other sentence ends on one.",
+   "fix": "Swap some for 'so', 'which means' or a new sentence.",
+   "allow": 2.5
+  },
+  {
+   "id": "vague-attribution",
+   "cat": "content",
+   "sev": 2,
+   "re": "\\b(?:experts|critics|analysts|observers|insiders|pundits|many|some|most) (?:say|believe|argue|agree|suggest|claim|think|feel|point out|have (?:said|argued|noted))\\b|\\b(?:studies|research|data|reports?|sources) (?:shows?|suggests?|indicates?|confirms?|says?)\\b|\\bit(?:'s| is| has been) (?:widely|generally|often|commonly) (?:believed|agreed|said|considered|accepted|known|reported)\\b|\\b(?:many|most|some) (?:players|fans|gamers|people) (?:believe|say|feel|agree|argue|think|are saying)\\b|\\bthe community (?:feels|agrees|believes|is (?:divided|split))\\b|\\bpeople are saying\\b|\\bis (?:widely )?(?:regarded|considered|hailed|praised|seen) as\\b|\\baccording to (?:experts|many|some|sources)\\b",
+   "why": "Borrowed authority with no name on it.",
+   "fix": "Name the source from the notes. If there isn't one, cut the claim or flag it for Richard."
+  },
+  {
+   "id": "important-to-note",
+   "cat": "filler",
+   "sev": 1,
+   "re": "\\bit(?:'s| is) (?:also )?(?:important|worth|crucial|essential|vital|interesting|key|helpful|critical) (?:to )?(?:note|noting|mention|mentioning|remember|remembering|point out|pointing out|understand|understanding|consider|considering|recogni[sz]e|highlight|keep in mind|stress)\\b|\\b(?:it )?(?:bears|is worth) (?:noting|mentioning|repeating|naming|pointing out|remembering)\\b|\\bworth (?:noting|mentioning|naming|pointing out|highlighting|flagging)\\b|\\bit should be noted\\b|\\bit goes without saying\\b|\\bneedless to say\\b|(?:^|[.!?] +|\\.\\.\\. *)(?:Importantly|Interestingly|Crucially|Remarkably|Significantly|Essentially|In essence)[,:]",
+   "why": "A preface that says 'this is important' and adds nothing.",
+   "fix": "Delete the preface and keep the fact."
+  },
+  {
+   "id": "keep-in-mind",
+   "cat": "filler",
+   "sev": 3,
+   "re": "\\bkeep in mind\\b|\\bbear in mind\\b|\\bremember(?: that)?,\\b|\\bjust remember\\b|\\ba quick (?:note|heads up|reminder)\\b",
+   "why": "Fine for a real warning. A tic when it fronts ordinary facts.",
+   "fix": "Keep it for real warnings only.",
+   "allow": 1.5
+  },
+  {
+   "id": "formal-connector",
+   "cat": "written",
+   "sev": 1,
+   "re": "\\b(?:moreover|furthermore|additionally|consequently|subsequently|nevertheless|nonetheless|thus|hence|thereby|therein|wherein|whereby|as such|accordingly|conversely|notwithstanding|henceforth|albeit|insofar|in light of|with regard to|with respect to|in terms of|in order to|due to the fact that|the fact that|for the purpose of|prior to|in the event that|a plethora of|a myriad of|myriad)\\b",
+   "why": "Essay connector. Nobody says this to a friend.",
+   "fix": "'and', 'also', 'plus', 'so', 'but', 'to', 'because', 'before', 'if', 'a lot of'. Or nothing."
+  },
+  {
+   "id": "formal-connector-soft",
+   "cat": "written",
+   "sev": 2,
+   "re": "\\b(?:therefore|whereas|in addition|that being said|having said that|with that in mind|likewise|similarly|in contrast|by contrast|in particular|specifically|namely|for instance|as a result|in turn|in fact|indeed|of course|naturally|certainly|undoubtedly|needless|granted|admittedly)\\b",
+   "why": "Written-register connector. One can pass; several make it an essay.",
+   "fix": "'so', 'but', 'also', 'like', 'for example'. 'That said,' once per video is fine."
+  },
+  {
+   "id": "copula-avoidance",
+   "cat": "written",
+   "sev": 2,
+   "re": "\\b(?:serves?|stands?|functions?|acts?|operates?) as (?:a|an|the|your|one)\\b|\\bboasts?\\b|\\bplays? (?:a|an) (?:key|crucial|vital|pivotal|significant|major|central|important|huge|big) (?:role|part)\\b|\\bfeatures? (?:a|an) (?:wide|vast|rich|robust|diverse)\\b|\\boffers? (?:a|an) (?:wide|vast|rich|unique|diverse|robust)\\b|\\bis home to\\b|\\bcomes? equipped with\\b",
+   "why": "Dodging 'is' and 'has'. Spoken English just says 'is' and 'has'.",
+   "fix": "'is', 'has', 'gives you', 'lets you', 'comes with'."
+  },
+  {
+   "id": "hedge-stack",
+   "cat": "tone",
+   "sev": 2,
+   "re": "\\b(?:could|may|might|can) (?:potentially|possibly|perhaps|arguably|conceivably)\\b|\\b(?:potentially|possibly|arguably|perhaps) (?:could|may|might|somewhat|a bit)\\b|\\bto a (?:certain|large) (?:extent|degree)\\b|\\bin many respects\\b|\\bit (?:could|can|might) be argued\\b|\\bmore often than not\\b|\\bit(?:'s| is) (?:safe|fair) to say\\b|\\btends? to be (?:somewhat|fairly|rather)\\b|\\bfor the most part\\b",
+   "why": "Stacked hedges. Sounds careful, commits to nothing.",
+   "fix": "One hedge, placed where the doubt really is, with the reason: 'nobody's tested it yet'."
+  },
+  {
+   "id": "knowledge-gap-hedge",
+   "cat": "tone",
+   "sev": 1,
+   "re": "\\b(?:details|specifics|information) (?:are|is|remain|remains) (?:limited|scarce|unclear|sparse|murky|not widely (?:available|documented))\\b|\\bnot widely documented\\b|\\bwhile (?:specific |exact )?(?:details|numbers|figures) (?:are|remain)\\b|\\bas of (?:my|this) (?:last|latest|knowledge)\\b|\\bi (?:don't|do not) have (?:access|real-time)\\b",
+   "why": "Formal cover for 'we don't know'.",
+   "fix": "'The studio hasn't said.' 'Nobody's published numbers.' 'We don't know yet.'"
+  },
+  {
+   "id": "chat-residue",
+   "cat": "tone",
+   "sev": 1,
+   "re": "\\b(?:great|good|excellent|fantastic) question\\b|\\bi'd be happy to\\b|\\byou're (?:absolutely|totally|completely) right\\b|\\byou're not alone\\b|\\band that's (?:okay|ok|perfectly fine|completely normal)\\b|\\bit's (?:completely|totally|perfectly) (?:understandable|normal|valid|okay|ok)\\b|\\byou've come to the right place\\b|\\byou're in the right place\\b|\\bi've got you covered\\b|\\bwe've got you covered\\b|\\blook no further\\b|\\bi appreciate (?:the|your)\\b|\\bhappy (?:gaming|grinding|hunting)\\b",
+   "why": "Chat-assistant warmth leaking into narration.",
+   "fix": "Delete it. If reassurance is truly useful, tie it to a fact: 'that boss walls a lot of people at that level'."
+  },
+  {
+   "id": "stock-opener",
+   "cat": "announcer",
+   "sev": 1,
+   "re": "\\bimagine a world\\b|\\bpicture this\\b|\\bwhat if i told you\\b|\\b(?:have you )?ever wondered\\b|\\byou won't believe\\b|\\bin (?:today's|the|this|our) (?:fast-paced|ever-evolving|ever-changing|ever-expanding|modern|vast|digital|crowded|competitive) (?:\\w+ )?(?:world|landscape|age|era|scene|market|genre)\\b|\\bin the (?:vast |ever-evolving |ever-changing )?(?:world|realm|landscape|age|era) of\\b|\\bin a world where\\b|\\bstop what you're doing\\b|\\bthink (?:again|twice)\\.|\\bwhat if everything you (?:knew|know|thought)\\b|\\bis here,? and (?:it's|it is)\\b|\\bhas (?:finally )?arrived\\b|\\bwelcome (?:back )?to (?:the|another|my|our)\\b|\\bhey (?:guys|everyone|everybody|folks|gamers)\\b|\\bwhat's up,? (?:guys|everyone|everybody|gamers)\\b",
+   "why": "Stock opener that would fit any video on any channel.",
+   "fix": "Open on the first claim that could only be about this game."
+  },
+  {
+   "id": "nobody-tells-you",
+   "cat": "announcer",
+   "sev": 2,
+   "re": "\\bwhat (?:almost |nearly )?(?:nobody|no one) (?:tells|told|talks|is talking|mentions|explains)\\b|\\bthe (?:part|thing|bit) (?:almost |nearly )?(?:nobody|no one)\\b|\\b(?:nobody|no one) (?:is talking|talks) about\\b|\\b(?:the|a|one|this|my) (?:little |dirty |hidden |best-kept |real )?secret (?:is|to|that|nobody|no one|sauce)\\b|\\bthe part (?:nobody|no one)\\b|\\b(?:they|devs|the devs) don't want you to know\\b|\\bhidden (?:gem|truth)\\b|\\bthis one (?:trick|tip|change)\\b|\\bchanged everything\\b|\\bwill (?:blow your mind|change (?:how|the way) you)\\b|\\byou(?:'re| are) (?:probably )?(?:doing|playing) (?:it|this) wrong\\b",
+   "why": "False exclusivity. Humans use it too, so it's a tell in a cluster, a cliche alone.",
+   "fix": "State the fact. Keep the framing only if the fact really is obscure and the notes back it."
+  },
+  {
+   "id": "think-of-it-as",
+   "cat": "structure",
+   "sev": 3,
+   "re": "\\bthink of (?:it|this|that|them|these|[\\w' ]{2,25}) (?:as|like)\\b|\\bit's like having\\b|\\bimagine (?:it|this|them) as\\b",
+   "why": "Teaching analogy. Good when it's specific, patronising when it's stock.",
+   "fix": "Keep one that truly clarifies. Otherwise say what the thing is.",
+   "allow": 1
+  },
+  {
+   "id": "invented-label",
+   "cat": "structure",
+   "sev": 2,
+   "re": "\\bi call (?:this|it|that)\\b|\\bwhat i (?:like to )?call\\b|\\b(?:this|that) is (?:what's|what is) (?:called|known as) the\\b|\\bthe (?:\\w+ ){1,2}(?:paradox|trap|tax|treadmill|gap|effect|problem|principle|rule)\\b(?= is| means|,|\\.)",
+   "why": "A coined label for an ordinary pattern. Check: does the community actually use this term?",
+   "fix": "Describe the behaviour in plain words. Keep real community slang."
+  },
+  {
+   "id": "dash",
+   "cat": "written",
+   "sev": 1,
+   "re": "[\u2014\u2013]|(?<=\\w) -{1,2} (?=\\w)",
+   "why": "Em or en dash. House ban in spoken and published copy.",
+   "fix": "Pick by function: comma for an aside, period for a break, 'because' or 'which means' for an explanation."
+  },
+  {
+   "id": "semicolon",
+   "cat": "written",
+   "sev": 1,
+   "re": ";",
+   "why": "Nobody speaks a semicolon. Usually marks a mirrored pair.",
+   "fix": "A period or 'and'. Break the symmetry while you're there."
+  },
+  {
+   "id": "colon-reveal",
+   "cat": "written",
+   "sev": 3,
+   "re": "[A-Za-z]: [A-Za-z\\\"]",
+   "why": "A colon is a drum roll on the page and nothing in the mouth.",
+   "fix": "Turn it into a sentence. A numbered list intro can keep one.",
+   "allow": 1
+  },
+  {
+   "id": "parenthetical",
+   "cat": "written",
+   "sev": 2,
+   "re": "\\([^)]{3,}\\)",
+   "why": "Brackets can't be spoken.",
+   "fix": "Make it a clause with commas, its own sentence, or cut it."
+  },
+  {
+   "id": "stage-direction",
+   "cat": "written",
+   "sev": 2,
+   "re": "\\[[^\\]]{2,}\\]",
+   "why": "Stage direction or placeholder inside spoken lines.",
+   "fix": "Move it to a '> B-roll:' note line. If it's an unfilled placeholder, flag it."
+  },
+  {
+   "id": "written-reference",
+   "cat": "written",
+   "sev": 1,
+   "re": "\\bthe (?:former|latter)\\b|\\brespectively\\b|\\baforementioned\\b|\\bas (?:mentioned|noted|discussed|stated|outlined|described) (?:above|earlier|previously|before|below)\\b|\\b(?:see|shown|listed|outlined|mentioned) (?:above|below)\\b|\\bthe following\\b|\\bas follows\\b|\\bin this (?:article|post|piece|section|essay)\\b|\\be\\.g\\.|\\bi\\.e\\.|\\betc\\.?(?= |$)|\\bvs\\.|\\bw/\\b|\\bvia\\b|\\bper se\\b",
+   "why": "Page language. A listener can't look up or down.",
+   "fix": "Name the thing again. 'for example', 'and so on', 'versus', 'through'."
+  },
+  {
+   "id": "symbols",
+   "cat": "written",
+   "sev": 3,
+   "re": "[%$&@#\u2192\u00d7+=]|\\b\\d+x\\b|\\b\\d+(?:k|m|M)\\b|\\b\\d+-\\d+\\b",
+   "why": "Symbols and shorthand get read wrong, by people and by TTS.",
+   "fix": "Write it the way it's said: 'thirty percent', 'ten thousand gold', 'three to four'.",
+   "allow": 3
+  },
+  {
+   "id": "nominalisation",
+   "cat": "written",
+   "sev": 2,
+   "re": "\\bthe (?:implementation|utili[sz]ation|optimi[sz]ation|maximi[sz]ation|acquisition|allocation|execution|introduction|addition|inclusion|integration|management|importance|significance|ability|process|concept|notion|art|power|beauty|world|realm) of\\b",
+   "why": "Noun-heavy phrasing where a verb belongs.",
+   "fix": "Put the person and the verb back: 'if you time your dodges' instead of 'the implementation of dodge timing'."
+  },
+  {
+   "id": "passive-instruction",
+   "cat": "written",
+   "sev": 3,
+   "re": "\\b(?:it is|it's) (?:recommended|advised|suggested|advisable|best|ideal)\\b|\\bplayers (?:should|can|will|must|are (?:able|encouraged|advised))\\b|\\bone (?:should|can|must|might)\\b|\\bshould be (?:noted|used|prioriti[sz]ed|considered|avoided|upgraded)\\b|\\bcan be (?:found|obtained|acquired|used|achieved|unlocked|accessed)\\b",
+   "why": "Manual voice. A friend says 'you'.",
+   "fix": "'You should', 'you can find it', 'I'd upgrade'.",
+   "allow": 1
+  },
+  {
+   "id": "elegant-variation",
+   "cat": "written",
+   "sev": 2,
+   "re": "\\bthe (?:title|experience|adventure|franchise|beloved|iconic|popular) (?:game|title|series|rpg|shooter|franchise)\\b|\\b(?:this|the) (?:action rpg|arpg|looter|title|experience) (?:offers|delivers|provides|boasts|features|brings)\\b|\\b(?:grinding gear games'|blizzard's|the studio's) (?:latest|newest|beloved|acclaimed) (?:title|offering|entry|installment)\\b",
+   "why": "A fancy second name for something already named.",
+   "fix": "Repeat the plain name. 'The game' or its actual name, every time."
+  },
+  {
+   "id": "tapestry",
+   "cat": "grand-nouns",
+   "sev": 1,
+   "re": "\\btapestr(?:y|ies)\\b",
+   "why": "Abstract metaphor nobody says aloud; notorious tell.",
+   "fix": "delete, or list the actual things"
+  },
+  {
+   "id": "testament-to",
+   "cat": "grand-nouns",
+   "sev": 1,
+   "re": "\\btestament to\\b",
+   "why": "Inflated stand-in for 'shows'.",
+   "fix": "shows, proves, or name the proof"
+  },
+  {
+   "id": "realm-of",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\b(?:in|within) the realm of\\b",
+   "why": "Grand word for 'area'; in-game realms not matched.",
+   "fix": "in, for, or delete"
+  },
+  {
+   "id": "evolving-landscape",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\b(?:the |an? )?(?:ever[- ]?)?(?:evolving|changing|shifting|competitive|gaming|media|digital|modern) landscape\\b",
+   "why": "Abstract 'landscape'; literal landscapes not matched.",
+   "fix": "the scene, right now, these days"
+  },
+  {
+   "id": "interplay",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\binterplay\\b",
+   "why": "Abstract noun for how two things affect each other.",
+   "fix": "how X works with Y"
+  },
+  {
+   "id": "crux",
+   "cat": "grand-nouns",
+   "sev": 3,
+   "re": "\\bcrux\\b",
+   "allow": 1,
+   "why": "Writerly for 'main point'; fine once.",
+   "fix": "the main thing, the problem is"
+  },
+  {
+   "id": "beacon-crucible-symphony",
+   "cat": "grand-nouns",
+   "sev": 1,
+   "re": "\\b(?:beacon|crucible|symphony) of\\b",
+   "why": "Figurative inflation.",
+   "fix": "name the actual thing"
+  },
+  {
+   "id": "treasure-trove",
+   "cat": "grand-nouns",
+   "sev": 3,
+   "re": "\\btreasure trove\\b",
+   "allow": 1,
+   "why": "Cliche for 'a lot of'; literal loot is fine.",
+   "fix": "a ton of, loads of"
+  },
+  {
+   "id": "paradigm-shift",
+   "cat": "hype",
+   "sev": 1,
+   "re": "\\bparadigm shifts?\\b",
+   "why": "Corporate cliche.",
+   "fix": "a big change"
+  },
+  {
+   "id": "ecosystem-figurative",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\b(?:the|an?) (?:gaming|creator|content|modding|live[- ]service|extraction|mobile) ecosystem\\b",
+   "why": "Vague abstraction for 'the scene'.",
+   "fix": "the community, everything around the game"
+  },
+  {
+   "id": "camaraderie",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\bcamaraderie\\b",
+   "why": "Stock noun; rarely said aloud.",
+   "fix": "squad chemistry, playing with friends"
+  },
+  {
+   "id": "diverse-array",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\b(?:diverse|vast|rich) array of\\b",
+   "why": "Brochure filler for 'many'.",
+   "fix": "a lot of, plenty of, or list them"
+  },
+  {
+   "id": "stark-contrast",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\bstark (?:contrast|reminder|difference)\\b",
+   "why": "Inflated contrast.",
+   "fix": "a huge difference, a reminder"
+  },
+  {
+   "id": "rich-history",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\brich (?:history|heritage|cultural heritage)\\b",
+   "why": "Brochure phrase with no content.",
+   "fix": "say what the history is, or delete"
+  },
+  {
+   "id": "rich-lore",
+   "cat": "grand-nouns",
+   "sev": 3,
+   "re": "\\brich (?:lore|world)\\b",
+   "allow": 1,
+   "why": "Review-praise cliche; fine once.",
+   "fix": "a lot of lore, a world with a lot going on"
+  },
+  {
+   "id": "unique-blend",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\bunique blend\\b",
+   "why": "Brochure phrase.",
+   "fix": "mix, combo"
+  },
+  {
+   "id": "journey-figurative",
+   "cat": "grand-nouns",
+   "sev": 3,
+   "re": "\\b(?:customer|learning|personal|creative|emotional|incredible|wild) journey\\b",
+   "allow": 1,
+   "why": "Stock process word; in-game journeys not matched.",
+   "fix": "the climb, your first 20 hours"
+  },
+  {
+   "id": "quest-for",
+   "cat": "grand-nouns",
+   "sev": 2,
+   "re": "\\ba quest for (?:meaning|truth|perfection|power|answers|understanding|knowledge)\\b",
+   "why": "Grandiose; in-game quests not matched.",
+   "fix": "the hunt for, trying to find"
+  },
+  {
+   "id": "nuance",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bnuance[ds]?\\b",
+   "why": "Announces subtlety instead of showing it.",
+   "fix": "the catch, balanced, not black and white"
+  },
+  {
+   "id": "delve",
+   "cat": "inflated-verbs",
+   "sev": 1,
+   "re": "\\bdelv(?:e|es|ed|ing)\\b",
+   "why": "Notorious tell; exception is WoW Delves mode.",
+   "fix": "get into, dig into, look at"
+  },
+  {
+   "id": "underscore",
+   "cat": "inflated-verbs",
+   "sev": 1,
+   "re": "\\bunderscor(?:e|es|ed|ing)\\b",
+   "why": "Pompous verb for 'shows'.",
+   "fix": "shows, proves"
+  },
+  {
+   "id": "showcase-verb",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\b(?:showcas(?:es|ed|ing)|(?:to|will|can|would) showcase)\\b",
+   "allow": 2,
+   "why": "Stand-in for 'shows'; fine for event showcases in news.",
+   "fix": "shows off, shows"
+  },
+  {
+   "id": "highlight-verb",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\bhighlight(?:s|ed|ing)? (?:the|its|their|how|that)\\b",
+   "allow": 1,
+   "why": "Stand-in for 'shows'; noun use not matched.",
+   "fix": "points out, shows"
+  },
+  {
+   "id": "foster",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bfoster(?:s|ed|ing)?\\b",
+   "why": "Abstract uplift verb.",
+   "fix": "builds, helps, encourages"
+  },
+  {
+   "id": "harness-the-power",
+   "cat": "inflated-verbs",
+   "sev": 1,
+   "re": "\\bharness(?:es|ed|ing)? the (?:power|potential|full|energy)\\b",
+   "why": "Corporate metaphor.",
+   "fix": "use, make the most of"
+  },
+  {
+   "id": "leverage-verb",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bleverag(?:e|es|ed|ing)\\b",
+   "why": "Corporate verb for 'use'.",
+   "fix": "use, take advantage of"
+  },
+  {
+   "id": "enhance",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\benhanc(?:e|es|ed|ing)\\b",
+   "allow": 2,
+   "why": "Generic 'improve'; gaming stat boosts are fine.",
+   "fix": "improve, boost, make better"
+  },
+  {
+   "id": "bolster",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bbolster(?:s|ed|ing)?\\b",
+   "why": "Stiff 'strengthen'.",
+   "fix": "boost, back up, beef up"
+  },
+  {
+   "id": "garner",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bgarner(?:s|ed|ing)?\\b",
+   "why": "Stiff 'get'.",
+   "fix": "got, picked up, earned"
+  },
+  {
+   "id": "facilitate",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bfacilitat(?:e|es|ed|ing)\\b",
+   "why": "Stiff 'help'.",
+   "fix": "lets you, helps"
+  },
+  {
+   "id": "streamline",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bstreamlin(?:e|es|ed|ing)\\b",
+   "why": "Corporate 'simplify'.",
+   "fix": "simplify, cut down"
+  },
+  {
+   "id": "refine",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\brefin(?:e|es|ed|ing)\\b",
+   "allow": 1,
+   "why": "Stiff 'improve'; crafting 'refine ore' is legit.",
+   "fix": "tweak, tighten up"
+  },
+  {
+   "id": "illuminate",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\billuminat(?:e|es|ed|ing)\\b",
+   "allow": 1,
+   "why": "Stiff 'explain'; lighting talk is legit.",
+   "fix": "explain, show, clear up"
+  },
+  {
+   "id": "shed-light-on",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bshed(?:s|ding)? light on\\b",
+   "why": "Stock phrase for 'explain'.",
+   "fix": "explain, clear up, show"
+  },
+  {
+   "id": "pave-the-way",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bpav(?:e|es|ed|ing) the way\\b",
+   "why": "Cliche for 'lead to'.",
+   "fix": "lead to, set up"
+  },
+  {
+   "id": "spearhead",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bspearhead(?:s|ed|ing)?\\b",
+   "why": "Stiff 'led'.",
+   "fix": "led, ran, drove"
+  },
+  {
+   "id": "embark",
+   "cat": "inflated-verbs",
+   "sev": 1,
+   "re": "\\bembark(?:s|ed|ing)?\\b",
+   "why": "Dramatic 'start'.",
+   "fix": "start, kick off, head into"
+  },
+  {
+   "id": "unveil",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\bunveil(?:s|ed|ing)?\\b",
+   "allow": 2,
+   "why": "Stiff 'show'; normal in reveal news.",
+   "fix": "revealed, showed, announced"
+  },
+  {
+   "id": "navigate-figurative",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bnavigat(?:e|es|ed|ing) (?:the )?(?:complex\\w*|challenges?|landscape|maze|ins and outs|intricacies|waters|nuances?)\\b",
+   "why": "Figurative 'deal with'; map navigation not matched.",
+   "fix": "deal with, get through, handle"
+  },
+  {
+   "id": "resonate-with",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bresonat(?:e|es|ed|ing) with\\b",
+   "why": "Stock 'connect with'.",
+   "fix": "connect with, go over well with"
+  },
+  {
+   "id": "exemplify",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bexemplif(?:y|ies|ied|ying)\\b",
+   "why": "Stiff 'is an example'.",
+   "fix": "is a good example, shows"
+  },
+  {
+   "id": "transcend",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\btranscend(?:s|ed|ing)?\\b",
+   "why": "Inflated 'go beyond'.",
+   "fix": "go past, outgrow"
+  },
+  {
+   "id": "elevate-figurative",
+   "cat": "hype",
+   "sev": 2,
+   "re": "\\belevat(?:e|es|ed|ing) (?:your|the|its|their|our|this)\\b",
+   "why": "Marketing 'improve'; elevation in maps not matched.",
+   "fix": "make better, step up"
+  },
+  {
+   "id": "unlock-potential",
+   "cat": "hype",
+   "sev": 1,
+   "re": "\\bunlock(?:s|ed|ing)? (?:your|the|its|their) (?:full |true |hidden )?(?:potential|power)\\b",
+   "why": "Hype; unlocking a skill is not matched.",
+   "fix": "get more out of, play better"
+  },
+  {
+   "id": "align-with",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\balign(?:s|ed|ing)? with\\b",
+   "allow": 1,
+   "why": "Stiff 'match'; faction alignment is legit.",
+   "fix": "matches, fits, lines up with"
+  },
+  {
+   "id": "earns-its-keep",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bearn(?:s|ed)? (?:its|their) (?:keep|place)\\b",
+   "why": "Merit claim with no demonstration.",
+   "fix": "is worth having, pulls its weight"
+  },
+  {
+   "id": "heavy-lifting",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\b(?:doing|does|do|did) (?:all )?the heavy lifting\\b|\\bdoing (?:real|a lot of quiet) work\\b|\\bcarries the weight\\b",
+   "allow": 1,
+   "why": "Personifies ideas as laborers.",
+   "fix": "does most of the work, carries it"
+  },
+  {
+   "id": "surface-unpack-lean-into",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\b(?:let me|to|i'?ll|we'?ll) surface\\b|\\blean(?:s|ed|ing)? into\\b|\\bthroughline\\b|\\bdouble[- ]click(?:ing)? on\\b",
+   "why": "Corporate verbs.",
+   "fix": "bring up, go with, stick to"
+  },
+  {
+   "id": "lands-hits-hardest",
+   "cat": "inflated-verbs",
+   "sev": 3,
+   "re": "\\b(?:does|did|will|would) (?:it|that|the (?:joke|line)) land\\b|\\bhits? hardest\\b",
+   "allow": 1,
+   "why": "Reception language without naming the effect.",
+   "fix": "works, gets a laugh, hits"
+  },
+  {
+   "id": "quietly-became",
+   "cat": "intensifiers",
+   "sev": 1,
+   "re": "\\bquietly (?:became|become|becomes|changed|change|revolutioni[sz]ed|reshaped|turned|emerged|redefined|rewrote|built)\\b",
+   "why": "Manufactured hush; top 2025-26 tell.",
+   "fix": "delete"
+  },
+  {
+   "id": "quietly-opener",
+   "cat": "intensifiers",
+   "sev": 2,
+   "re": "(?:^|[.!?]\\s+)quietly,\\s",
+   "why": "Manufactured hush as a sentence opener.",
+   "fix": "delete"
+  },
+  {
+   "id": "quiet-revolution",
+   "cat": "intensifiers",
+   "sev": 2,
+   "re": "\\bquiet(?:er)? (?:revolution|problem|power|shift|confidence)\\b",
+   "why": "Opaque writerly metaphor.",
+   "fix": "name the actual change or problem"
+  },
+  {
+   "id": "emphasize",
+   "cat": "inflated-verbs",
+   "sev": 2,
+   "re": "\\bemphasi[sz](?:e|es|ed|ing)\\b",
+   "why": "Stiff 'stress'.",
+   "fix": "stress, point out"
+  },
+  {
+   "id": "pivotal",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bpivotal\\b",
+   "why": "Importance puffery.",
+   "fix": "big, key, the turning point"
+  },
+  {
+   "id": "crucial",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\bcrucial(?:ly)?\\b",
+   "allow": 1,
+   "why": "Importance stamp; fine once, tell in clusters.",
+   "fix": "important, you need to, key"
+  },
+  {
+   "id": "powerful",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\bpowerful\\b",
+   "allow": 3,
+   "why": "Praise with no content; literal item power is fine.",
+   "fix": "strong, hits hard"
+  },
+  {
+   "id": "intricate",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bintricate\\b|\\bintricacies\\b",
+   "why": "Stock 'complicated'.",
+   "fix": "complicated, fiddly, the details"
+  },
+  {
+   "id": "meticulous",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bmeticulous(?:ly)?\\b",
+   "why": "Flagged by two studies; rising in speech.",
+   "fix": "careful, painstaking"
+  },
+  {
+   "id": "vibrant-frame",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bvibrant (?:community|world|city|culture|atmosphere|scene)\\b",
+   "why": "Brochure adjective; 'vibrant colors' not matched.",
+   "fix": "busy, lively, colorful"
+  },
+  {
+   "id": "robust-frame",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\brobust (?:framework|system|ecosystem|solution|approach|infrastructure|community|feature set)\\b",
+   "why": "Tech-press praise; bare 'robust' not matched.",
+   "fix": "solid, deep, strong"
+  },
+  {
+   "id": "seamless-frame",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bseamless(?:ly)? (?:integration|experience|blend|workflow)\\b|\\bintegrat\\w* seamlessly\\b",
+   "why": "Marketing filler; seamless co-op not matched.",
+   "fix": "smooth, works with"
+  },
+  {
+   "id": "multifaceted",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bmultifaceted\\b",
+   "why": "Announces complexity.",
+   "fix": "complicated, has a lot going on"
+  },
+  {
+   "id": "comprehensive",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\bcomprehensive\\b",
+   "allow": 1,
+   "why": "Overclaims thoroughness.",
+   "fix": "full, complete, everything you need"
+  },
+  {
+   "id": "holistic",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bholistic(?:ally)?\\b",
+   "why": "Tech-press adjective.",
+   "fix": "overall, the big picture"
+  },
+  {
+   "id": "vital-essential",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\b(?:vital|vitally|essential)\\b",
+   "allow": 2,
+   "why": "Emphasis word; essential items are fine.",
+   "fix": "you need, must-have"
+  },
+  {
+   "id": "commendable",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bcommendable\\b",
+   "why": "Praise with no content.",
+   "fix": "good, nice, solid work"
+  },
+  {
+   "id": "compelling",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bcompelling\\b",
+   "why": "Praise with no content.",
+   "fix": "gripping, hard to put down, convincing"
+  },
+  {
+   "id": "noteworthy",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\b(?:noteworthy|notably)\\b",
+   "why": "Flags significance before the fact.",
+   "fix": "delete, then say the thing"
+  },
+  {
+   "id": "profound",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bprofound(?:ly)?\\b",
+   "why": "Inflated depth.",
+   "fix": "deep, huge"
+  },
+  {
+   "id": "bustling",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bbustling\\b",
+   "why": "Brochure cliche.",
+   "fix": "busy, packed"
+  },
+  {
+   "id": "enduring",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\benduring\\b",
+   "why": "Puffery.",
+   "fix": "lasting, still going"
+  },
+  {
+   "id": "indelible",
+   "cat": "praise-adjectives",
+   "sev": 1,
+   "re": "\\bindelible\\b",
+   "why": "Puffery, 'indelible mark'.",
+   "fix": "stuck, stayed with people"
+  },
+  {
+   "id": "unwavering",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bunwavering\\b",
+   "why": "Puffery.",
+   "fix": "steady, total"
+  },
+  {
+   "id": "whimsical",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\bwhimsical\\b",
+   "allow": 1,
+   "why": "Brochure adjective; art-style talk can use it once.",
+   "fix": "quirky, silly, goofy"
+  },
+  {
+   "id": "virtuoso",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bvirtuoso\\b",
+   "why": "Showy.",
+   "fix": "master, pro, very good"
+  },
+  {
+   "id": "enlightening",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\benlightening\\b",
+   "why": "Stock praise.",
+   "fix": "eye-opening, useful"
+  },
+  {
+   "id": "diverse",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\bdiverse\\b",
+   "allow": 1,
+   "why": "Brochure filler; a diverse cast is fine once.",
+   "fix": "varied, mixed"
+  },
+  {
+   "id": "valuable-insights",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bvaluable (?:insights?|lessons?|information|resource)\\b",
+   "why": "Praise with no content.",
+   "fix": "useful, worth knowing"
+  },
+  {
+   "id": "breathtaking",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bbreathtaking(?:ly)?\\b",
+   "why": "Brochure adjective.",
+   "fix": "gorgeous, looks great"
+  },
+  {
+   "id": "nestled",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\bnestled\\b",
+   "why": "Brochure verb.",
+   "fix": "tucked away in, sits in"
+  },
+  {
+   "id": "superlative-praise",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\b(?:unparalleled|invaluable|renowned|burgeoning|pioneering|imperative)\\b",
+   "why": "Inflated praise words from the LLM excess list.",
+   "fix": "best in the genre, very useful, well known, growing"
+  },
+  {
+   "id": "formidable-poised",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\b(?:formidable|poised to|inherent(?:ly)?|adept)\\b",
+   "allow": 1,
+   "why": "Stiff; a 'formidable' boss or 'poised to' in news is fine once.",
+   "fix": "tough, about to, built-in, good at"
+  },
+  {
+   "id": "effortlessly",
+   "cat": "praise-adjectives",
+   "sev": 2,
+   "re": "\\beffortless(?:ly)?\\b",
+   "why": "Marketing 'easily'.",
+   "fix": "easy, easily"
+  },
+  {
+   "id": "swift",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\bswift(?:ly)?\\b",
+   "allow": 1,
+   "why": "Stiff 'quick'; rising in real speech too.",
+   "fix": "quick, fast"
+  },
+  {
+   "id": "remarkable-exceptional",
+   "cat": "intensifiers",
+   "sev": 3,
+   "re": "\\b(?:remarkabl[ey]|exceptional(?:ly)?)\\b",
+   "allow": 1,
+   "why": "Intensifier family.",
+   "fix": "great, really good, stands out"
+  },
+  {
+   "id": "truly",
+   "cat": "intensifiers",
+   "sev": 3,
+   "re": "\\btruly\\b",
+   "allow": 2,
+   "why": "Intensifier; my inference, weak source.",
+   "fix": "really, delete"
+  },
+  {
+   "id": "unusually",
+   "cat": "intensifiers",
+   "sev": 3,
+   "re": "\\bunusually\\b",
+   "allow": 1,
+   "why": "Appears in nearly every response per one source.",
+   "fix": "surprisingly, delete"
+  },
+  {
+   "id": "dependable",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\bdependable\\b",
+   "allow": 1,
+   "why": "Mid-2026 wave word, weak source.",
+   "fix": "reliable, safe"
+  },
+  {
+   "id": "elegant",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\belegant(?:ly)?\\b",
+   "allow": 1,
+   "why": "Praise without content.",
+   "fix": "clean, neat, smart"
+  },
+  {
+   "id": "right-question-tool",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\bthe right (?:question|tool)\\b",
+   "allow": 1,
+   "why": "Asserts correctness without showing it.",
+   "fix": "name the question or tool"
+  },
+  {
+   "id": "low-confidence-wave",
+   "cat": "praise-adjectives",
+   "sev": 3,
+   "re": "\\buniversally\\b|\\bclearer picture\\b",
+   "allow": 1,
+   "why": "Low-confidence list; source flagged unreliable.",
+   "fix": "everyone, a better idea of"
+  },
+  {
+   "id": "genuinely",
+   "cat": "intensifiers",
+   "sev": 3,
+   "re": "\\bgenuin(?:e|ely)\\b",
+   "allow": 3,
+   "why": "Sincerity intensifier; approved scripts use it, keep it light.",
+   "fix": "really, actually, or delete"
+  },
+  {
+   "id": "actually",
+   "cat": "intensifiers",
+   "sev": 3,
+   "re": "\\bactually\\b",
+   "allow": 5,
+   "why": "House-approved connective; keep for real contrast only.",
+   "fix": "keep for contrast; otherwise delete"
+  },
+  {
+   "id": "really",
+   "cat": "intensifiers",
+   "sev": 3,
+   "re": "\\breally\\b",
+   "allow": 4,
+   "why": "House-approved intensifier; fine when it doesn't cluster.",
+   "fix": "a lot, pretty, or delete"
+  },
+  {
+   "id": "just",
+   "cat": "intensifiers",
+   "sev": 3,
+   "re": "\\bjust\\b",
+   "allow": 6,
+   "why": "Common spoken filler; fine for 'only' meaning.",
+   "fix": "keep for 'only'; delete as filler"
+  },
+  {
+   "id": "literally",
+   "cat": "intensifiers",
+   "sev": 3,
+   "re": "\\bliterally\\b",
+   "allow": 1,
+   "why": "Emphasis filler; my addition, not catalogued.",
+   "fix": "delete, or keep once if truly literal"
+  },
+  {
+   "id": "arguably",
+   "cat": "hedges",
+   "sev": 2,
+   "re": "\\barguably\\b",
+   "why": "Hedging transition.",
+   "fix": "I'd say, or commit to it"
+  },
+  {
+   "id": "generally-speaking",
+   "cat": "hedges",
+   "sev": 2,
+   "re": "\\b(?:generally|broadly) speaking\\b|\\bto some extent\\b|\\bin many cases\\b",
+   "why": "Reflexive safety qualifier.",
+   "fix": "usually, most of the time, delete"
+  },
+  {
+   "id": "typically-tends",
+   "cat": "hedges",
+   "sev": 3,
+   "re": "\\b(?:typically|tends? to)\\b",
+   "allow": 2,
+   "why": "Reflexive hedge when repeated.",
+   "fix": "usually, most of the time"
+  },
+  {
+   "id": "not-necessarily",
+   "cat": "hedges",
+   "sev": 3,
+   "re": "\\bnot necessarily\\b",
+   "allow": 1,
+   "why": "Hedge profile marker.",
+   "fix": "not always, or commit"
+  },
+  {
+   "id": "maybe-just-maybe",
+   "cat": "hedges",
+   "sev": 2,
+   "re": "\\bmaybe, just maybe\\b",
+   "why": "Stock hedge.",
+   "fix": "maybe, or commit"
+  },
+  {
+   "id": "careful-here",
+   "cat": "hedges",
+   "sev": 1,
+   "re": "\\bi want to be careful here\\b|\\bwith appropriate caveats\\b",
+   "why": "False-modest aside nobody says.",
+   "fix": "delete, then state the caveat"
+  },
+  {
+   "id": "it-depends",
+   "cat": "hedges",
+   "sev": 3,
+   "re": "\\bit depends\\b",
+   "allow": 1,
+   "why": "Dodge unless the dependency is named.",
+   "fix": "say what it depends on"
+  },
+  {
+   "id": "in-many-ways",
+   "cat": "hedges",
+   "sev": 2,
+   "re": "\\bin many ways\\b|\\blies? at the heart of\\b",
+   "why": "Empty weight.",
+   "fix": "in a lot of ways, the main thing is"
+  },
+  {
+   "id": "both-can-be-true",
+   "cat": "hedges",
+   "sev": 2,
+   "re": "\\bboth (?:things )?can (?:be )?true\\b",
+   "why": "Stock hedge.",
+   "fix": "both are fair, or pick one"
+  },
+  {
+   "id": "several-factors",
+   "cat": "hedges",
+   "sev": 2,
+   "re": "\\b(?:there are|here are) (?:several|many) (?:factors|things) (?:to consider|to keep in mind)\\b|\\ba few things to keep in mind\\b",
+   "why": "Intro to an unranked list.",
+   "fix": "say the number and go"
+  },
+  {
+   "id": "does-not-establish",
+   "cat": "hedges",
+   "sev": 2,
+   "re": "\\bdo(?:es not|esn't) establish\\b|\\bshould not be confused with\\b",
+   "why": "Corrective framing from newer GPT models.",
+   "fix": "doesn't prove, isn't the same as"
+  },
+  {
+   "id": "best-thing-you-can-do",
+   "cat": "hedges",
+   "sev": 3,
+   "re": "\\bthe best thing you can do is\\b|\\bthe one (?:thing )?that surprised me (?:the )?most\\b",
+   "allow": 1,
+   "why": "Crowned superlative; fine once.",
+   "fix": "do this first, name it"
+  },
+  {
+   "id": "in-my-experience-most",
+   "cat": "hedges",
+   "sev": 2,
+   "re": "\\bin my experience, (?:most|many)\\b",
+   "why": "Invented lived history.",
+   "fix": "delete unless it's really Richard's"
+  },
+  {
+   "id": "ever-evolving",
+   "cat": "openers",
+   "sev": 1,
+   "re": "\\bever[- ](?:evolving|changing)\\b",
+   "why": "Notorious opener filler.",
+   "fix": "keeps changing, changes every patch"
+  },
+  {
+   "id": "deep-dive",
+   "cat": "openers",
+   "sev": 3,
+   "re": "\\bdeep[- ]dive\\b",
+   "allow": 1,
+   "why": "Stock phrase; fine as a real video type once.",
+   "fix": "a close look, a full breakdown"
+  },
+  {
+   "id": "what-you-need-to-know",
+   "cat": "openers",
+   "sev": 2,
+   "re": "\\bhere'?s what you need to know\\b",
+   "why": "Stock opener, about 11x in AI text.",
+   "fix": "here's the short version, or start"
+  },
+  {
+   "id": "why-it-works",
+   "cat": "openers",
+   "sev": 2,
+   "re": "\\bhere'?s why (?:it|this|that) works\\b|\\bhere'?s the key takeaway\\b",
+   "why": "Announced explanation.",
+   "fix": "it works because, state it"
+  },
+  {
+   "id": "imagine-opener",
+   "cat": "openers",
+   "sev": 3,
+   "re": "\\bimagine (?:walking into|waking up|a world where|stepping into)\\b",
+   "allow": 1,
+   "why": "Stock scene opener.",
+   "fix": "'You load in and...'"
+  },
+  {
+   "id": "fear-not",
+   "cat": "openers",
+   "sev": 1,
+   "re": "\\bfear not\\b",
+   "why": "Archaic reassurance.",
+   "fix": "don't worry"
+  },
+  {
+   "id": "no-fluff",
+   "cat": "openers",
+   "sev": 2,
+   "re": "\\bno fluff\\b|\\bcut through the (?:fluff|noise)\\b",
+   "why": "Announces brevity before a wordy passage.",
+   "fix": "delete, just be brief"
+  },
+  {
+   "id": "this-is-where-comes-in",
+   "cat": "openers",
+   "sev": 2,
+   "re": "\\bthis is where \\w+(?: \\w+)? comes in\\b",
+   "why": "Staged introduction.",
+   "fix": "that's where X helps"
+  },
+  {
+   "id": "three-points",
+   "cat": "openers",
+   "sev": 2,
+   "re": "\\bi'?m going to make (?:three|two|four|\\d) points\\b",
+   "why": "Announced structure.",
+   "fix": "delete, just make them"
+  },
+  {
+   "id": "turns-out",
+   "cat": "signposts",
+   "sev": 3,
+   "re": "\\bturns out\\b|\\bspoiler:",
+   "allow": 2,
+   "why": "Faux-casual reveal; fine sparingly.",
+   "fix": "it was, and it was"
+  },
+  {
+   "id": "certainly-sure",
+   "cat": "chat-residue",
+   "sev": 1,
+   "re": "\\bcertainly!|\\b(?:sure|of course)! here'?s\\b",
+   "why": "Chat opener.",
+   "fix": "delete"
+  },
+  {
+   "id": "as-an-ai",
+   "cat": "chat-residue",
+   "sev": 1,
+   "re": "\\bas an ai\\b|\\bas of my last (?:knowledge )?update\\b|\\bi'?m sorry, but i (?:can'?t|cannot)\\b",
+   "why": "Obvious artifact.",
+   "fix": "delete and rewrite"
+  },
+  {
+   "id": "based-on-info-provided",
+   "cat": "chat-residue",
+   "sev": 1,
+   "re": "\\bbased on the information provided\\b",
+   "why": "Formulaic lead-in.",
+   "fix": "delete"
+  },
+  {
+   "id": "not-imagining",
+   "cat": "chat-residue",
+   "sev": 2,
+   "re": "\\byou'?re not (?:imagining (?:it|things)|broken)\\b",
+   "why": "Validating therapist opener.",
+   "fix": "it's not just you"
+  },
+  {
+   "id": "flattery",
+   "cat": "chat-residue",
+   "sev": 1,
+   "re": "\\bnow you'?re thinking like a\\b|\\bpicking up on a pattern\\b|\\bcutting right to the core\\b",
+   "why": "Flattery by insight or rarity.",
+   "fix": "delete"
+  },
+  {
+   "id": "fair-hit",
+   "cat": "chat-residue",
+   "sev": 2,
+   "re": "\\bfair hit\\b|\\ba real observation\\b",
+   "why": "Stock acknowledgment of a point.",
+   "fix": "fair"
+  },
+  {
+   "id": "complete-picture",
+   "cat": "chat-residue",
+   "sev": 1,
+   "re": "\\bnow i have the complete picture\\b",
+   "why": "Agent chatter.",
+   "fix": "delete"
+  },
+  {
+   "id": "oh-oh",
+   "cat": "chat-residue",
+   "sev": 2,
+   "re": "\\boh\\. oh\\.|\\bthat'?s it, isn't it\\b",
+   "why": "Staged double take.",
+   "fix": "delete"
+  },
+  {
+   "id": "shouting-void",
+   "cat": "chat-residue",
+   "sev": 2,
+   "re": "\\bshouting into the void\\b",
+   "why": "Stock dramatic metaphor.",
+   "fix": "nobody's listening, getting ignored"
+  },
+  {
+   "id": "firstly",
+   "cat": "signposts",
+   "sev": 2,
+   "re": "\\b(?:firstly|secondly|thirdly)\\b",
+   "why": "Formal ordinal.",
+   "fix": "first, second, third"
+  },
+  {
+   "id": "that-said",
+   "cat": "signposts",
+   "sev": 3,
+   "re": "\\bthat (?:said|being said)\\b",
+   "allow": 1,
+   "why": "Reflexive contrast marker when repeated.",
+   "fix": "but, still, even so"
+  },
+  {
+   "id": "important-to-remember",
+   "cat": "signposts",
+   "sev": 2,
+   "re": "\\b(?:important|crucial|vital) to (?:remember|understand|recognize)\\b",
+   "why": "Didactic wind-up.",
+   "fix": "remember, keep in mind"
+  },
+  {
+   "id": "at-its-core",
+   "cat": "signposts",
+   "sev": 2,
+   "re": "\\b(?:at its core|fundamentally)\\b",
+   "why": "Hedge that adds nothing.",
+   "fix": "basically, delete"
+  },
+  {
+   "id": "simply-put",
+   "cat": "signposts",
+   "sev": 2,
+   "re": "\\b(?:to put it simply|simply put|put simply)\\b",
+   "why": "Announced simplification.",
+   "fix": "basically, just say it simply"
+  },
+  {
+   "id": "broader-perspective",
+   "cat": "signposts",
+   "sev": 2,
+   "re": "\\bfrom a broader perspective\\b",
+   "why": "Announced zoom-out.",
+   "fix": "zooming out, delete"
+  },
+  {
+   "id": "when-it-comes-to",
+   "cat": "signposts",
+   "sev": 3,
+   "re": "\\bwhen it comes to\\b",
+   "allow": 2,
+   "why": "Throat-clearing when repeated.",
+   "fix": "for, with, on"
+  },
+  {
+   "id": "the-point-is",
+   "cat": "signposts",
+   "sev": 3,
+   "re": "\\bthe point is\\b",
+   "allow": 1,
+   "why": "Summary signpost; fine once.",
+   "fix": "basically, all I'm saying is"
+  },
+  {
+   "id": "cannot-be-overstated",
+   "cat": "signposts",
+   "sev": 1,
+   "re": "\\b(?:cannot|can'?t) be overstated\\b",
+   "why": "Throat-clearing intensifier.",
+   "fix": "delete"
+  },
+  {
+   "id": "speaks-volumes",
+   "cat": "signposts",
+   "sev": 2,
+   "re": "\\bspeaks volumes\\b",
+   "why": "Inflated praise.",
+   "fix": "says a lot"
+  },
+  {
+   "id": "pause-here",
+   "cat": "signposts",
+   "sev": 2,
+   "re": "\\blet'?s pause (?:right )?here\\b|\\bi want to pause here\\b",
+   "why": "Announced pause.",
+   "fix": "a '...' beat, or delete"
+  },
+  {
+   "id": "chat-labels",
+   "cat": "signposts",
+   "sev": 1,
+   "re": "\\bnotice the arc\\b|\\bsharpen that\\b|\\bon the substance:|\\buncertainty flag:",
+   "why": "Chat coaching and verdict labels.",
+   "fix": "delete"
+  },
+  {
+   "id": "that-tracks",
+   "cat": "signposts",
+   "sev": 3,
+   "re": "\\bthat tracks\\b|\\bgently push back\\b",
+   "allow": 1,
+   "why": "Claude stock agreement phrase.",
+   "fix": "that makes sense, I disagree"
+  },
+  {
+   "id": "hits-different",
+   "cat": "signposts",
+   "sev": 3,
+   "re": "\\bhits different\\b",
+   "allow": 1,
+   "why": "Faddish phrase; fine once in slang.",
+   "fix": "feels different, feels better"
+  },
+  {
+   "id": "the-tell",
+   "cat": "signposts",
+   "sev": 3,
+   "re": "\\bthat'?s the tell\\b|\\bthe tell is\\b",
+   "allow": 1,
+   "why": "Insider-diagnosis diction.",
+   "fix": "that gives it away"
+  },
+  {
+   "id": "key-takeaways",
+   "cat": "closers",
+   "sev": 2,
+   "re": "\\bkey takeaways?\\b|\\bthree things to know\\b",
+   "why": "Consultant-style summary.",
+   "fix": "So here's what to do"
+  },
+  {
+   "id": "ultimately",
+   "cat": "closers",
+   "sev": 3,
+   "re": "\\bultimately\\b",
+   "allow": 1,
+   "why": "Summary-closer opener; unnatural regularity.",
+   "fix": "so, in the end, delete"
+  },
+  {
+   "id": "hope-this-helps",
+   "cat": "closers",
+   "sev": 1,
+   "re": "\\bi hope this helps\\b|\\blet me know if (?:you'?d|you would) like\\b|\\bwould you like me to\\b|\\bis there anything else\\b|\\bshould i continue\\b",
+   "why": "Chat-reply residue.",
+   "fix": "the house CTA question to the viewer"
+  },
+  {
+   "id": "curious-what-others",
+   "cat": "closers",
+   "sev": 2,
+   "re": "\\bcurious (?:what|to hear what) (?:others|you all|everyone) think\\b",
+   "why": "Generic closing invitation.",
+   "fix": "a specific question to the viewer"
+  },
+  {
+   "id": "leave-you-with",
+   "cat": "closers",
+   "sev": 2,
+   "re": "\\bi'?d leave you with\\b|\\bi'?ll leave you with\\b",
+   "why": "Announces the closing thought.",
+   "fix": "delete, end on the question"
+  },
+  {
+   "id": "sit-with-it",
+   "cat": "closers",
+   "sev": 1,
+   "re": "\\bsit(?:ting)? with (?:it|that|this)\\b|\\bworth sitting with\\b",
+   "why": "Pseudo-reflective filler.",
+   "fix": "delete"
+  },
+  {
+   "id": "hit-a-nerve",
+   "cat": "closers",
+   "sev": 3,
+   "re": "\\bhit a nerve\\b|\\bstuck with me\\b|\\bthe thing that got me\\b|\\bcan'?t stop thinking about\\b",
+   "allow": 1,
+   "why": "Borrowed emotional reaction. Fine when it is Richard's real one.",
+   "fix": "state the reaction as fact, only if real"
+  },
+  {
+   "id": "game-changer",
+   "cat": "hype",
+   "sev": 1,
+   "re": "\\bgame[- ]chang(?:er|ers|ing)\\b",
+   "why": "Press-release inflation.",
+   "fix": "a big deal, or name the change"
+  },
+  {
+   "id": "revolutionary",
+   "cat": "hype",
+   "sev": 1,
+   "re": "\\b(?:revolutioni[sz](?:e|es|ed|ing)|revolutionary|groundbreaking|transformative)\\b",
+   "why": "Hype adjectives.",
+   "fix": "new, different, or the specific change"
+  },
+  {
+   "id": "cutting-edge",
+   "cat": "hype",
+   "sev": 2,
+   "re": "\\b(?:cutting|bleeding)[- ]edge\\b|\\bstate[- ]of[- ]the[- ]art\\b",
+   "why": "Hype adjectives.",
+   "fix": "new, modern, latest"
+  },
+  {
+   "id": "innovative",
+   "cat": "hype",
+   "sev": 2,
+   "re": "\\binnovati(?:ve|vely)\\b",
+   "why": "Filler.",
+   "fix": "new, different"
+  },
+  {
+   "id": "redefine",
+   "cat": "hype",
+   "sev": 2,
+   "re": "\\bredefin(?:e|es|ed|ing)\\b",
+   "why": "Hype verb; weakly sourced.",
+   "fix": "change, reset"
+  },
+  {
+   "id": "unleash",
+   "cat": "hype",
+   "sev": 3,
+   "re": "\\bunleash(?:es|ed|ing)?\\b",
+   "allow": 2,
+   "why": "Marketing verb; literal attacks and spells are fine.",
+   "fix": "let loose, cast, use"
+  },
+  {
+   "id": "supercharge",
+   "cat": "hype",
+   "sev": 2,
+   "re": "\\bsupercharg(?:e|es|ed|ing)\\b",
+   "why": "Marketing verb.",
+   "fix": "boost, speed up"
+  },
+  {
+   "id": "scalable-solution",
+   "cat": "hype",
+   "sev": 2,
+   "re": "\\b(?:scalable|dynamic) (?:solution|approach)\\b",
+   "why": "Vague abstraction filling a gap.",
+   "fix": "name the actual fix"
+  },
+  {
+   "id": "worn-idioms",
+   "cat": "hype",
+   "sev": 3,
+   "re": "\\b(?:secret sauce|low[- ]hanging fruit|double[- ]edged sword|perfect storm|tip of the iceberg|needle in a haystack)\\b",
+   "allow": 1,
+   "why": "Worn-out idioms; fine once.",
+   "fix": "plain statement of the thing"
+  },
+  {
+   "id": "brochure-places",
+   "cat": "hype",
+   "sev": 2,
+   "re": "\\b(?:in the heart of|natural beauty|rich cultural heritage)\\b",
+   "why": "Travel-brochure phrasing.",
+   "fix": "name the place"
+  },
+  {
+   "id": "highly-recommend",
+   "cat": "hype",
+   "sev": 2,
+   "re": "\\bhighly recommend (?:it )?for anyone\\b|\\brecently had the pleasure\\b",
+   "why": "Review-voice AI phrases; sounds like an ad.",
+   "fix": "worth it if you like X"
+  },
+  {
+   "id": "feature-not-bug",
+   "cat": "hype",
+   "sev": 3,
+   "re": "\\ba feature,? not a bug\\b",
+   "allow": 1,
+   "why": "Overused to death; fine once as a joke.",
+   "fix": "delete, or say what it does"
+  },
+  {
+   "id": "can-help-you",
+   "cat": "hype",
+   "sev": 3,
+   "re": "\\b(?:can|will) help you\\b|\\bis especially helpful\\b",
+   "allow": 2,
+   "why": "Assistant voice when repeated.",
+   "fix": "this helps, use this to"
+  },
+  {
+   "id": "stock-sensory",
+   "cat": "story-cliche",
+   "sev": 1,
+   "re": "\\b(?:breath hitch(?:es|ed)?|scent of ozone|like a live wire|all teeth and desperation)\\b",
+   "why": "Stock sensory beats.",
+   "fix": "state what the character did"
+  },
+  {
+   "id": "weight-unspoken",
+   "cat": "story-cliche",
+   "sev": 1,
+   "re": "\\bweight of (?:the )?unspoken\\b|\\bsteady despite the tremor\\b|\\breflection in the polished\\b",
+   "why": "Stock literary lines.",
+   "fix": "state what happened"
+  },
+  {
+   "id": "stock-casual-simile",
+   "cat": "story-cliche",
+   "sev": 3,
+   "re": "\\blike it'?s a tuesday\\b|\\bchaos gremlin\\b|\\bjust vibes\\b",
+   "allow": 1,
+   "why": "Stock casual similes; fine once.",
+   "fix": "a plain comparison"
+  },
+  {
+   "id": "newfound-purpose",
+   "cat": "story-cliche",
+   "sev": 1,
+   "re": "\\bnewfound sense of purpose\\b|\\bin the face of unimaginable\\b",
+   "why": "Narrative-AI cliche.",
+   "fix": "state what the character decided"
+  },
+  {
+   "id": "faced-challenges",
+   "cat": "story-cliche",
+   "sev": 1,
+   "re": "\\bfaced numerous challenges\\b",
+   "why": "Vague adversity; 30,000x in AI text.",
+   "fix": "name the challenges"
+  },
+  {
+   "id": "poignant-reminder",
+   "cat": "story-cliche",
+   "sev": 1,
+   "re": "\\bas a (?:poignant|powerful|stark) reminder\\b",
+   "why": "Inflated moral.",
+   "fix": "state the lesson plainly"
+  },
+  {
+   "id": "little-did-they-know",
+   "cat": "story-cliche",
+   "sev": 1,
+   "re": "\\blittle did (?:they|he|she|i|we|you) know\\b",
+   "why": "Dramatic foreshadow.",
+   "fix": "state the next event"
+  },
+  {
+   "id": "didnt-just",
+   "cat": "rhetorical",
+   "sev": 2,
+   "re": "\\byou didn't just [^.!?]{1,30}, you\\b",
+   "why": "Same family as 'not just X but Y'.",
+   "fix": "you X, and you Y"
+  },
+  {
+   "id": "fragment-stack",
+   "cat": "rhetorical",
+   "sev": 2,
+   "re": "\\b\\w{2,9}\\. \\w{2,9}\\. \\w{2,9}\\.(?:\\s|$)",
+   "why": "Staccato fragments; also fires on legit 'Dodge. Parry. Counter.'",
+   "fix": "one flowing sentence with the point inside"
+  }
+ ]
+}
