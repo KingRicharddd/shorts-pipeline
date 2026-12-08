@@ -304,13 +304,14 @@ class SlowDrive(EngineCase):
                 with self.assertRaises(ApiError) as cm:
                     e.job_action(jid, action)
                 self.assertEqual((cm.exception.status, cm.exception.message), (409, "Still saving."))
-            self.assertEqual([p.name for p in self.finished.iterdir() if not p.name.endswith(".part")], [], "nothing under the final name while the copy runs")
+            self.assertEqual([p.name for p in self.finished.rglob("*") if p.is_file() and not p.name.endswith(".part")], [], "nothing under the final name while the copy runs")
             t.join(10)
         self.assertEqual(outcome, [None], "approve returned normally, once the file was saved")
         d = e.job_detail(jid)
         saved = Path(d["video"]["saved"])
-        self.assertEqual((d["job"]["status"], saved.read_bytes(), [p.name for p in self.finished.iterdir()]), ("done", b"v" * 5000, [saved.name]))
-        self.assertTrue(saved.name.endswith(f"job {jid} - A Short done.mp4"))
+        self.assertEqual((d["job"]["status"], saved.read_bytes(), [p.name for p in self.finished.rglob("*") if p.is_file()]), ("done", b"v" * 5000, [saved.name]))
+        self.assertEqual((saved.parent.parent, saved.parent.name), (self.finished, time.strftime("%m.%d.%y")), "in the folder of the day")
+        self.assertEqual(saved.name, "A Short done.mp4")
         self.assertEqual((d["history"][-1]["text"], e.state()["today"]["finished"]), (f"Approved. Saved to {saved}", 1))
 
     def test_a_copy_that_fails_part_way_leaves_no_file_and_the_job_can_be_approved_again(self):
@@ -325,8 +326,8 @@ class SlowDrive(EngineCase):
             with self.assertRaises(ApiError) as cm:
                 e.job_action(jid, "approve")
         self.assertEqual((cm.exception.status, cm.exception.message),
-                         (409, f"The video could not be saved to {self.finished}. Check that the folder is there and the drive has room, then approve again."))
-        self.assertEqual(list(self.finished.iterdir()), [], "neither a cut-short video nor its part file is left")
+                         (409, f"The video could not be saved to {self.finished / time.strftime('%m.%d.%y')}. Check that the folder is there and the drive has room, then approve again."))
+        self.assertEqual([p for p in self.finished.rglob("*") if p.is_file()], [], "neither a cut-short video nor its part file is left")
         d = e.job_detail(jid)
         self.assertEqual((d["job"]["stage"], d["job"]["status"], d["video"]["saved"], e.state()["today"]["finished"]), (8, "waiting", "", 0))
         e.job_action(jid, "approve")

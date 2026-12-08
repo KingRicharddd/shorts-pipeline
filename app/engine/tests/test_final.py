@@ -590,7 +590,7 @@ class LastThreeStages(FinalStages):
         e.job_action(jid, "approve")
         d = e.job_detail(jid)
         saved = Path(d["video"]["saved"])
-        self.assertTrue(saved.is_file() and saved.parent.name == "Finished" and saved.name.endswith(f"job {jid} - Voiced.mp4"))
+        self.assertTrue(saved.is_file() and saved.parent.parent.name == "Finished" and saved.name == "Voiced.mp4")
         self.assertEqual((d["job"]["status"], d["history"][-1]["text"]), ("done", f"Approved. Saved to {saved}"))
         self.assertEqual(e.state()["today"]["finished"], 1)
 

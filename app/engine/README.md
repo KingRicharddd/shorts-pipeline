@@ -42,6 +42,8 @@ Restart: `working` jobs go back to `queued` at the same stage (a try cut short t
 - The `seen` table holds every Short that ever became a job, so a skipped or picked Short is never offered again. A candidate still waiting has its views and multiple refreshed on each sweep.
 - A channel that cannot be checked shows as an `engine` alert in plain words and clears when it answers again.
 - New local day (checked every second by the dispatcher, and at startup): the finished-today count restarts and candidates older than 7 days are dropped. Finished jobs stay.
+- An approved Short is saved as `<finished folder>\<MM.DD.YY>\<title>.mp4`: the folder is the local day its video was last rendered (`video.stamp`; today when there is none), and a second video of the same title on that day is `<title> (2).mp4`, never written over the first. Its titles and covers go beside it. Files saved before this stay where they are.
+- Close (action `close`, approved jobs only) marks the job `closed` and takes it off the board without deleting anything; the state lists `closed` ([{id, title}], the most recently closed first) and `reopen` brings one back, which is what Undo does with the first of them. The next engine start removes closed jobs for good, as Remove does (`_purge_closed`); the saved copy in the finished folder is kept, and a closed Short still counts as finished today.
 - Tests pass `Engine(scanner=...)`; nothing in the suite touches the network.
 
 ## Topic research

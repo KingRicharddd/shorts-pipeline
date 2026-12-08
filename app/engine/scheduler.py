@@ -134,7 +134,7 @@ def _real_game_scanner(ch: dict[str, Any]) -> tuple[dict[str, str], float]:
     return got["games"], got["cost"]
 MAX_SCRIPT_CHARS = 50_000
 START_OF = {"restart": "all", "restart_voice": "voice", "restart_edit": "edit"}   # the Start again actions, and how much each makes again
-ACTIONS = ("pick", "skip", "remove", "approve", "retry", "rewrite", "regen_chunk", "remaster", "rerender", "kit", "restart", "restart_voice", "restart_edit")
+ACTIONS = ("pick", "skip", "remove", "approve", "retry", "rewrite", "regen_chunk", "remaster", "rerender", "kit", "restart", "restart_voice", "restart_edit", "close", "reopen")
 KEPT_TAKES = 3     # earlier takes of a voice clip that are kept to go back to
 MIN_SHOT = 0.3     # seconds: the shortest a shot may be made by hand in the editor
 OLD_JOB = "Made by an older version. Render it again to edit."
@@ -640,6 +640,7 @@ class Engine:
         self._local: Optional[localvoice.LocalVoice] = None   # kept across a change of clone, so the model stays loaded
         self.voice_service: Any = voice_service or self._make_voice()
         self._roll_day_locked()
+        self._purge_closed()
 
     # -- the day ----------------------------------------------------------------------------------
     def _roll_day_locked(self) -> None:
@@ -1200,9 +1201,19 @@ class Engine:
         return json.loads(self.store.get_setting("finished_today") or "[]")
 
     def _finished_target(self, j: dict[str, Any]) -> Path:
-        """Where an approved Short is saved."""
+        """Where an approved Short is saved: a folder of the finished folder named for the local day its video was
+        last rendered, as month.day.year ("12.07.26"). A video with no render time on it goes under today. The file is
+        named for the Short's title alone; when that day already has a video of that name (the same Short made again),
+        this one is " (2)", " (3)" and so on, so nothing saved is ever written over."""
         name = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", j["title"]).strip(" .")[:80] or "Short"
-        return self.finished_dir / f"{self.today_fn()} job {j['id']} - {name}.mp4"
+        stamp = int((j.get("video") or {}).get("stamp") or 0)
+        year, month, date = self.today_fn().split("-")
+        day = time.strftime("%m.%d.%y", time.localtime(stamp / 1000)) if stamp else f"{month}.{date}.{year[2:]}"
+        target, n = self.finished_dir / day / f"{name}.mp4", 1
+        while target.exists():
+            n += 1
+            target = target.with_name(f"{name} ({n}).mp4")
+        return target
 
     @staticmethod
     def _copy_finished(src: Path, target: Path) -> None:
@@ -1992,6 +2003,8 @@ class Engine:
             "stages": [dict(s.public(), gate=self._gated(s), lane=self._lane(s),
                             hint="Chunks through the local clone" if s.id == VOICE_STAGE and local else s.hint) for s in self.stages], "channels": channels, "approve_scripts": self.approve_scripts,
             "jobs": [dict(self._public(j), edit_state=self._edit_state_brief(j)) for j in jobs], "today": {"finished": len(self._finished_today()), "goal": DAILY_GOAL}, "credits": self.credits, "alerts": alerts,
+            # The approved Shorts closed since the app started, the most recently closed first: what Undo brings back.
+            "closed": [{"id": c["id"], "title": c["title"]} for c in self.store.closed_jobs()],
             "spend": {"today": round(self._spent_today_locked(), 3), "cap": self.credit_cap}, "beat_pause": self.beat_pause,
             "voice": self._voice_view(),
             "folders": {"library": str(self.library_dir), "finished": str(self.finished_dir), "reports": str(self.reports_dir),
@@ -2423,6 +2436,30 @@ class Engine:
             self._tidy_removed(j["id"])
 
         return after
+
+    def _do_close(self, j: dict[str, Any], _chunk: Any) -> None:
+        """Take an approved Short off the board once it is posted. Nothing is deleted yet: Undo (`reopen`) brings it
+        back, the most recently closed first, until the engine next starts."""
+        if j["status"] != "done":
+            raise ApiError(409, "Only an approved Short can be closed.")
+        if j.get("closed"):
+            raise ApiError(409, "This Short is already closed.")
+        self.store.update_job(j["id"], closed=time.time())
+        self.store.add_history(j["id"], "Closed: taken off the board. Undo brings it back until the app is next started")
+
+    def _do_reopen(self, j: dict[str, Any], _chunk: Any) -> None:
+        if not j.get("closed"):
+            raise ApiError(409, "This Short is not closed.")
+        self.store.update_job(j["id"], closed=None)
+        self.store.add_history(j["id"], "Brought back to the board")
+
+    def _purge_closed(self) -> None:
+        """At startup: the Shorts closed in the last run are removed for good, exactly as Remove does it. The saved
+        video and its titles and covers in the finished folder are kept."""
+        for c in self.store.closed_jobs():
+            self.store.delete_job(c["id"])
+            shutil.rmtree(self._audio_dir(c["id"]), ignore_errors=True)
+            shutil.rmtree(self.data_dir / "video" / f"job{c['id']}", ignore_errors=True)
 
     def _tidy_removed(self, job_id: int) -> None:
         """Delete a removed job's own folders. Safe to call again whenever a late file may have landed. The copy in

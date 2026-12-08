@@ -200,7 +200,7 @@ function Board({ state, setState, up }: { state: State; setState: (s: State) => 
   )
   const act = useCallback(
     (id: number, action: JobAction, own?: OwnChoice, brief?: Brief) => {
-      if (action === 'remove' || action === 'skip' || action.startsWith('restart')) setOpenId((o) => (o === id ? null : o))
+      if (action === 'remove' || action === 'skip' || action === 'close' || action.startsWith('restart')) setOpenId((o) => (o === id ? null : o))
       run(api.action(id, action, undefined, own, brief))
     },
     [run]
@@ -300,6 +300,7 @@ function Board({ state, setState, up }: { state: State; setState: (s: State) => 
     }
   }
 
+  const closed = state.closed ?? []
   const byStage = useMemo(() => {
     const m = new Map<number, Job[]>()
     for (const j of state.jobs) {
@@ -435,6 +436,12 @@ function Board({ state, setState, up }: { state: State; setState: (s: State) => 
           {columns.map((st) => (
             <Column key={st.id} isOpen={colOpen(st)} flip={() => flipCol(st)} cardStage={st.key === APPROVED ? review : undefined} unfolded={st.key === APPROVED ? unfolded : undefined} flipFold={flipFold} stage={st} jobs={byStage.get(st.id) ?? []} running={state.running} act={act} open={open} edit={edit} approve={approve}>
               {st.id === 0 && <ScanTools channels={state.channels} research={state.research} run={run} />}
+              {/* Closed Shorts come back one at a time, the most recently closed first. Gone once the app is restarted. */}
+              {st.key === APPROVED && closed.length > 0 && (
+                <button type="button" className="btn undo-close" onClick={() => act(closed[0].id, 'reopen')} title={`Bring back: ${closed[0].title}`}>
+                  ↶ Undo close{closed.length > 1 ? ` (${closed.length})` : ''}
+                </button>
+              )}
             </Column>
           ))}
         </div>
@@ -560,6 +567,8 @@ function Column(props: {
   )
 }
 
+const CLOSE_HINT = 'Posted it? Close takes this Short off the board. The saved video stays in your finished folder. Undo brings it back until you quit the app.'
+
 function Card(props: { job: Job; stage: Stage; running: boolean; act: (id: number, a: JobAction, own?: OwnChoice, brief?: Brief) => void; open: (id: number, toScript?: boolean) => void; edit: (id: number) => void; approve: (id: number) => void; fold?: { open: boolean; flip: () => void } }): ReactElement {
   const { job: j, stage, act, open } = props
   const inFlight = j.stage > 0 && j.status !== 'done'
@@ -573,13 +582,18 @@ function Card(props: { job: Job; stage: Stage; running: boolean; act: (id: numbe
   // In the Approved column a card is just its title and when it was made, until it is opened up.
   if (props.fold && !props.fold.open)
     return (
-      <button type="button" className={`card ${j.status} folded`} aria-expanded={false} onClick={props.fold.flip} title="Show the whole card">
-        <span className="t">{j.title}</span>
-        <span className="m">
-          <span>✓ {j.made ? `Made ${when(j.made)}` : 'Approved'}</span>
-          <span aria-hidden="true">▸</span>
-        </span>
-      </button>
+      <div className="fold-row">
+        <button type="button" className={`card ${j.status} folded`} aria-expanded={false} onClick={props.fold.flip} title="Show the whole card">
+          <span className="t">{j.title}</span>
+          <span className="m">
+            <span>✓ {j.made ? `Made ${when(j.made)}` : 'Approved'}</span>
+            <span aria-hidden="true">▸</span>
+          </span>
+        </button>
+        <button type="button" className="btn fold-close" onClick={() => act(j.id, 'close')} title={CLOSE_HINT} aria-label={`Close ${j.title}`}>
+          ✕ Close
+        </button>
+      </div>
     )
   return (
     <div className={`card ${j.status}`}>
@@ -717,6 +731,11 @@ function Card(props: { job: Job; stage: Stage; running: boolean; act: (id: numbe
         <button className="btn" onClick={() => open(j.id)}>
           Open
         </button>
+        {j.status === 'done' && (
+          <button className="btn" onClick={() => act(j.id, 'close')} title={CLOSE_HINT}>
+            ✕ Close
+          </button>
+        )}
         {props.fold && (
           <button className="btn" aria-expanded={true} onClick={props.fold.flip} title="Back to just the title and date">
             ▴ Less

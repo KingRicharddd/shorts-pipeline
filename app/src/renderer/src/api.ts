@@ -134,6 +134,9 @@ export interface State {
   jobs: Job[]
   /** Shorts approved today against the daily goal. The goal is a target, not a limit. */
   today: { finished: number; goal: number }
+  /** The approved Shorts closed since the app started, the most recently closed first: what Undo brings back.
+   *  Missing from an older engine. */
+  closed?: { id: number; title: string }[]
   /** Full paths of the footage library and of the folder approved Shorts are saved to. */
   folders: {
     library: string
@@ -483,7 +486,7 @@ export interface JobDetail {
   /** What the check of the current video found; null when it was never checked. Missing from an older engine. */
   qc?: QcResult | null
 }
-export type JobAction = 'pick' | 'skip' | 'approve' | 'retry' | 'remove' | 'rewrite' | 'regen_chunk' | 'remaster' | 'rerender' | 'kit' | 'restart' | 'restart_voice' | 'restart_edit'
+export type JobAction = 'pick' | 'skip' | 'approve' | 'retry' | 'remove' | 'rewrite' | 'regen_chunk' | 'remaster' | 'rerender' | 'kit' | 'restart' | 'restart_voice' | 'restart_edit' | 'close' | 'reopen'
 
 /** How much of a Short started again shows the user's own footage, and of which of its games (null = every indexed one). */
 export interface OwnChoice {

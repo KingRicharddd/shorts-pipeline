@@ -104,7 +104,7 @@ class Endpoints(Harness):
     def test_state_shape_matches_the_interface_types(self):
         s, st, _ = self.call("GET", "/api/state")
         self.assertEqual(s, 200)
-        self.assertEqual(set(st), {"version", "brand", "seq", "dev", "sample", "running", "parallel", "models", "model_choices", "stages", "channels", "jobs", "today", "credits", "spend", "beat_pause", "folders", "research", "alerts", "approve_scripts", "voice", "own"})
+        self.assertEqual(set(st), {"version", "brand", "seq", "dev", "sample", "running", "parallel", "models", "model_choices", "stages", "channels", "jobs", "today", "credits", "spend", "beat_pause", "folders", "research", "alerts", "approve_scripts", "voice", "own", "closed"})
         self.assertEqual(st["own"], {"percent": None, "auto_percent": 40, "games": []})
         self.assertEqual(st["research"], {"busy": False, "topic": "", "text": "", "ok": None, "cost": 0.0, "spent": 0.0, "recent": []})
         self.assertEqual([x["key"] for x in st["stages"]], ["scan", "breakdown", "script", "voice", "master", "shots", "footage", "assemble", "review"])

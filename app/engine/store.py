@@ -19,7 +19,7 @@ from .errors import EngineStopping
 JOB_FIELDS = {
     "title", "channel", "multiple", "stage", "progress", "status", "note",
     "script", "variant", "master", "shots", "fail_once", "views", "breakdown", "cost", "written", "credits", "video", "no_median",
-    "edit", "rendered", "sources", "tries", "source_seconds", "research", "clips", "script_plan", "qc", "publish", "own", "brief",
+    "edit", "rendered", "sources", "tries", "source_seconds", "research", "clips", "script_plan", "qc", "publish", "own", "brief", "closed",
 }
 JSON_FIELDS = ("edit", "rendered", "sources", "tries", "research", "clips", "script_plan", "qc", "publish", "own", "brief")  # stored as JSON, None when there is nothing
 CHANNEL_FIELDS = {"name", "channel_id", "subs", "games"}
@@ -59,6 +59,9 @@ JOB_COLUMNS_ADDED = (
     ("own", "TEXT"),
     # What the user asked of this Short when it was started again (links.py; JSON, NULL = nothing): {"notes", "links": [{"video", "note", "start", "end"}]}.
     ("brief", "TEXT"),
+    # When the user closed this approved Short (time.time(); NULL = on the board). A closed job is left out of the board
+    # and can be brought back until the engine next starts, which removes it for good (Engine._purge_closed).
+    ("closed", "REAL"),
 )
 CHUNK_FIELDS = {"text", "take", "status", "progress", "seconds", "note", "file", "trimmed", "pending_url", "clip", "voice", "takes"}
 # 0.5.0: real audio. `file` is relative to the data folder; a pretend chunk has none.
@@ -281,13 +284,17 @@ class Store:
         return (r["stage"], r["status"]) if r else None
 
     def jobs_brief(self) -> list[dict[str, Any]]:
-        """Just the fields the board needs, oldest first."""
-        rows = [dict(r) for r in self._all("SELECT id, title, channel, multiple, stage, progress, status, note, video_id, published, views, topic, no_median, tries, source_seconds, clips, research, qc, video, shots FROM jobs ORDER BY id")]
+        """Just the fields the board needs, oldest first. A closed job is not on the board."""
+        rows = [dict(r) for r in self._all("SELECT id, title, channel, multiple, stage, progress, status, note, video_id, published, views, topic, no_median, tries, source_seconds, clips, research, qc, video, shots FROM jobs WHERE closed IS NULL ORDER BY id")]
         for r in rows:
             for k in ("tries", "clips", "research", "qc", "video"):
                 r[k] = json.loads(r[k]) if r[k] else None
             r["shots"] = json.loads(r["shots"]) if r["shots"] else []
         return rows
+
+    def closed_jobs(self) -> list[dict[str, Any]]:
+        """The jobs the user closed, the most recently closed first: the order Undo brings them back in."""
+        return [dict(r) for r in self._all("SELECT id, title FROM jobs WHERE closed IS NOT NULL ORDER BY closed DESC, id DESC")]
 
     def jobs_full(self) -> list[dict[str, Any]]:
         return [_job_dict(r) for r in self._all("SELECT * FROM jobs ORDER BY id")]
