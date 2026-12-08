@@ -3,13 +3,17 @@
 Every Short is to land at 70 to 90 seconds of finished voice (owner, 2026-12-02; the House Script Standard's
 short-form floor and target). What the rewrite does depends on how long a same-length rewrite would run (`plan`):
 
-  keep     the source already fits. Today's method, which is locked: keep the hook's structure and the beat-for-beat
-           pacing, change roughly 30% of the wording, strip the source creator's verbal tics.
-  tighten  the source is longer. Same story, hook kept, the least important beats cut or merged. Nothing invented.
+  keep     the source already fits: keep the beat-for-beat pacing, change roughly 30% of the wording, strip the
+           source creator's verbal tics.
+  tighten  the source is longer. Same story, the least important beats cut or merged. Nothing invented.
   expand   the source is shorter. Every source beat is rewritten as in `keep`, and researched context (research.py)
            is woven in as paragraphs of its own at clean beat boundaries: the "+15s insert" of the house standard.
            Existing lines are never stretched and nothing is padded: with too little real material the script stays
            short and says so.
+
+In every case (owner, 2026-12-08) the hook is written fresh from the idea of the video, not from the source's
+opening line (HOOK), and the script ends on the host's stance and a question about this video's own point (CLOSE).
+A reaction or a skit is not rewritten at all: what it is about is presented (PRESENT).
 
 A played clip in the source (breakdown.py) is not rewritten and not voiced: it stays in the script as a block of its
 own, `[clip 1] Who: “what is said”`, and is later played with its own picture and sound (clips.py).
@@ -112,20 +116,47 @@ Layout for text-to-speech:
 - You may put ONE or TWO distinctive content words per beat in ALL CAPS for stress. Never capitalise short common words (this, that, now, it, not).
 - Leave game, studio and character names spelled normally."""
 
+# Owner, 2026-12-08: the source's own hook is no longer kept ("I think that's causing issues"). The hook is written
+# from the idea of the video (breakdown.settle_kind keeps it as "idea"), in the shapes that open the gaming news and
+# commentary Shorts that most outperform their channels. The shapes are from the spoken first lines of ten such
+# Shorts of September to December 2026, 3.5 to 208 times their channel's usual views (the vault's Hook Playbook).
+HOOK = """
+The hook (the first beat) is NOT a rewording of the source's opening line. Write it fresh from "idea" in the request: what this video is about and the one point it makes (with no "idea", work it out from the whole source). One or two sentences, 12 to 32 words, that would stop a stranger who has heard nothing yet:
+- Name the game, company or person in the first few words and say the thing itself in the first sentence: what happened, or what is claimed. Never tease it ("you won't believe"), and never open on a greeting, on how you found out, or on a reaction of surprise ("Wait, what?", "So", "Okay").
+- Put the tension in it: who did what to whom, or two facts that should not both be true. Carry one specific name, number or date from the source.
+- Pick the shape that fits the idea best:
+  consequence: "[Company] did [startling thing] because [ordinary cause]."
+  bold claim: one flat, arguable statement of the video's point.
+  plain drop: the news in under ten words, then the detail that makes it sting.
+  their own words: who said the surprising thing (their role, not a website) and what they said, with its figure.
+  your seat: "You're [the company]. You spent [years or money] on [thing]." Then what went wrong.
+  correction: "[Thing] may not be what everyone thinks it is."
+- Only what the source or the research facts state, and nothing the script does not then deliver. It must read straight on into the second beat: the same point of view ("you" or "they") as the lines that follow it.
+"""
+
+# Owner, 2026-12-08: "The outro also needs to have a stronger stance so that our endings end on a question for the
+# viewer based on the video."
+CLOSE = """
+The ending is the script's last two sentences, a stance and then a question:
+- The stance: one plain sentence saying where the host comes down on this video's own point (who is in the right, whether it is worth it, whether it will work). In line with the source's view where it has one; a fair call from the facts where it has none. A judgement, never a feeling.
+- The question: the very last sentence, one question to the viewer about that same point, with a name or detail of this video in it, built so they have to pick a side or name something ("Is Nintendo protecting its games here, or punishing people who bought them fairly?"). Never a question that would fit any video ("What do you think?", "Thoughts?", "Will you be playing?"). Nothing comes after it: no "let me know", no sign-off.
+Never close in the source's own voice ("the team hopes to see you there").
+"""
+
 HEAD = "You rewrite short-form gaming video scripts for a faceless gaming channel. The host is an honest reviewer: blunt, a little funny, fair, never an ad."
 
-# The locked method, word for word as it has been since 2026-11-30. A source that fits and plays no clip gets exactly this.
+# The method as locked on 2026-11-30, but for its hook and its ending (2026-12-08: HOOK, CLOSE). A source that fits and plays no clip gets exactly this.
 PROMPT = HEAD + """
 
 You are given a source Short broken into beats (the first beat is the hook), with each beat's word count. Write a new script that a different person could voice without it sounding like the source creator.
 
 Method, in this order of importance:
-1. Keep the hook's structure. Same kind of opening move, same promise to the viewer, new wording.
-2. Keep the pacing beat for beat. Same number of beats, in the same order, each doing the same job, each within a few words of the source beat's length.
-3. Change roughly 30 percent of the wording. Do not copy a full sentence from the source. Keep every fact, name, number and claim exactly as the source states it. Add no new facts and no opinions the source does not hold.
-4. Remove the source creator's verbal habits listed under "tics", and any sign-off, self-introduction, or request to subscribe, like or follow. The last line is always one short question to the viewer about this topic, in your own words, that invites a comment ("Will you be playing at launch? Let me know."). Never close in the source's own voice ("the team hopes to see you there").
+1. Write the hook fresh, as "The hook" below says. It stands where source beat 1 stood and takes its place.
+2. Keep the pacing beat for beat. Same number of beats, in the same order, each doing the same job, each within a few words of the source beat's length (the hook and the last beat aside: they are as long as their own rules need).
+3. Change roughly 30 percent of the wording. Do not copy a full sentence from the source. Keep every fact, name, number and claim exactly as the source states it. Add no new facts and, the closing stance aside, no opinions the source does not hold.
+4. Remove the source creator's verbal habits listed under "tics", and any sign-off, self-introduction, or request to subscribe, like or follow. End the script as "The ending" below says.
 
-""" + VOICE_RULES + """
+""" + HOOK + CLOSE + "\n" + VOICE_RULES + """
 
 Reply with JSON only, no code fence: {"beats": ["hook text", "beat 2 text", ...]} with exactly the same number of beats as the source."""
 
@@ -146,52 +177,58 @@ Played clips:
 METHOD = {
     "keep": """
 Method, in this order of importance:
-1. Keep the hook's structure. Same kind of opening move, same promise to the viewer, new wording.
-2. Keep the pacing beat for beat. One rewritten beat for every source beat, in the same order, each doing the same job, each within a few words of the source beat's length.
-3. Change roughly 30 percent of the wording. Do not copy a full sentence from the source. Keep every fact, name, number and claim exactly as the source states it. Add no new facts and no opinions the source does not hold.
-4. Remove the source creator's verbal habits listed under "tics", and any sign-off, self-introduction, or request to subscribe, like or follow. The last line is always one short question to the viewer about this topic, in your own words, that invites a comment ("Will you be playing at launch? Let me know."). Never close in the source's own voice ("the team hopes to see you there").
+1. Write the hook fresh, as "The hook" below says. It stands where source beat 1 stood and takes its place.
+2. Keep the pacing beat for beat. One rewritten beat for every source beat, in the same order, each doing the same job, each within a few words of the source beat's length (the hook and the last beat aside: they are as long as their own rules need).
+3. Change roughly 30 percent of the wording. Do not copy a full sentence from the source. Keep every fact, name, number and claim exactly as the source states it. Add no new facts and, the closing stance aside, no opinions the source does not hold.
+4. Remove the source creator's verbal habits listed under "tics", and any sign-off, self-introduction, or request to subscribe, like or follow. End the script as "The ending" below says.
 """,
     "tighten": """
 The source is too long. The finished narration must be about {target} words: count them. Never under {low}, never over {high}.
 
 Method, in this order of importance:
-1. Keep the hook: beat 1 stays a beat of its own, same opening move, same promise to the viewer, new wording, about the same length.
+1. The hook is beat 1, a beat of its own ("from": [1]), written fresh as "The hook" below says.
 2. Tell the same story in the same order, shorter: cut the least important beats and merge beats that make one point. Keep the turn and the payoff. What is left must make sense on its own, with nothing pointing at a beat that was cut.
 3. Every beat you write says which source beats it covers ("from"). It is never longer than the beats it covers. Played clips, if there are any, count toward the length with their own seconds: cut the less important ones like any beat.
 4. On what you keep, change roughly 30 percent of the wording. Do not copy a full sentence from the source. Keep every fact, name, number and claim exactly as the source states it. Add NOTHING: no new facts, examples, numbers or opinions.
-5. Remove the source creator's verbal habits listed under "tics", and any sign-off, self-introduction, or request to subscribe, like or follow. The last line is always one short question to the viewer about this topic, in your own words, that invites a comment ("Will you be playing at launch? Let me know."). Never close in the source's own voice ("the team hopes to see you there").
+5. Remove the source creator's verbal habits listed under "tics", and any sign-off, self-introduction, or request to subscribe, like or follow. End the script as "The ending" below says.
 """,
     "expand": """
 The source is too short. The finished narration should be about {target} words: count them. Not over {high}. The extra length comes ONLY from the numbered research facts you are given: real, sourced context about this same story.
 
 Method, in this order of importance:
-1. Keep the hook's structure. Same kind of opening move, same promise to the viewer, new wording.
-2. Rewrite every source beat, in the same order, each doing the same job, each within a few words of the source beat's length. Never stretch a source beat to gain length.
+1. Write the hook fresh, as "The hook" below says. It stands where source beat 1 stood and takes its place.
+2. Rewrite every source beat, in the same order, each doing the same job, each within a few words of the source beat's length (the hook and the last beat aside: they are as long as their own rules need). Never stretch a source beat to gain length.
 3. Change roughly 30 percent of the wording of the source beats. Do not copy a full sentence from the source. Keep every fact, name, number and claim exactly as the source states it.
 4. Weave the research in as paragraphs of their own, placed BETWEEN source beats at a clean boundary: never inside a source beat, never before the hook, and the source's last beat stays last. Put each where the story asks for it (background after the setup, reception before the payoff). Group facts that belong together into one paragraph.
 5. An added paragraph states only what its facts state, said the way the host would say it out loud to a friend. Copy every name, number and date exactly. NEVER name the website, outlet or writer a fact came from ("GameRant reported", "according to IGN"): the viewer never hears where it was read. Keep an attribution only when it is the news itself, to the company or person who said or did it ("Take-Two's CEO said", "Microsoft hasn't confirmed"). Never repeat a date, platform, price or name the script has already said in another beat: add only what is new. You may add one plain sentence to tie it to the story and the host's honest reaction to it, but no new claims and no guesses.
 6. No padding. Use the facts that add the most; you need not use them all. If they cannot fill the length honestly, stop short.
 7. The script must still read as one piece in one voice: each added paragraph leads out of the beat before it and into the beat after it.
-8. Remove the source creator's verbal habits listed under "tics", and any sign-off, self-introduction, or request to subscribe, like or follow. The last line is always one short question to the viewer about this topic, in your own words, that invites a comment ("Will you be playing at launch? Let me know."). Never close in the source's own voice ("the team hopes to see you there").
+8. Remove the source creator's verbal habits listed under "tics", and any sign-off, self-introduction, or request to subscribe, like or follow. End the script as "The ending" below says.
 """,
 }
 
 # A source that is one person's reaction to a piece of news (breakdown.settle_kind). Owner, 2026-12-03: "I wouldn't
 # want it to be this type of reactionary video. I'd rather it be a presentation of the information."
+# A skit (owner, 2026-12-08: "narrate the point"): one voice cannot play the parts, so the point is said outright.
+SOURCE_IS = {
+    "reaction": "The source Short is one creator's personal reaction to a piece of news. Do NOT rewrite the reaction. Write a new script that PRESENTS the news itself to the viewer",
+    "skit": "The source Short is a skit: one creator acting out a made-up scene and playing every part, to make a point about a game, a company or players. Do NOT retell the scene, and write no dialogue and no characters. Its lines are made up: take from them only the real things they refer to. Write a new script that makes the skit's point straight to the viewer, as a presentation of the real thing it is about",
+}
+
 PRESENT = """
 
-The source Short is one creator's personal reaction to a piece of news. Do NOT rewrite the reaction. Write a new script that PRESENTS the news itself to the viewer, about {target} words: count them. Never over {high}.
+{source_is}, about {target} words: count them. Never over {high}.
 
 You are given: "news" (what happened), "on_screen_text" (words shown in the video, such as the article or post being reacted to), "source_says" (the creator's own lines, for the facts in them only) and numbered "research_facts" (real, sourced context about this same story).
 
 Method, in this order of importance:
-1. Open with a hook of one or two sentences that says what happened and why a player should care. Never a reaction of surprise ("Wait, what?"), never a line about how you found out.
+1. Open with the hook, as "The hook" below says.
 2. Then, in this order, skipping any step you have no material for: exactly what changed (names, numbers and dates copied exactly); how it worked before; who it affects and how; how players are taking it and the strongest reason they give; what is still not known.
 3. Use ONLY these as material: what the source states as fact, the words shown on screen, and the research facts. Add nothing from memory and no guesses. The creator's feelings, insults and accusations are not facts.
 4. The reaction is REPORTED, never adopted: it belongs to players ("a lot of players are furious", "the complaint is that..."), in clean plain language. No profanity, no insults, no quoting the creator. Never say how YOU feel about the news: no "I love", "I hate", "I celebrated", "this disgusts me", "I can't believe".
 5. Never mention the source creator, a streamer, a video, a clip or "someone online". NEVER name the website, outlet or writer a research fact came from: keep an attribution only when it is the news itself, to the company or person who said or did it.
 6. Do not copy a full sentence from the source. No padding: if the material cannot fill the length honestly, stop short.
-7. You may end with one fair, plain sentence of perspective. The last line is always one short question to the viewer about this topic, in your own words, that invites a comment ("Will you be playing at launch? Let me know."). Never close in the source's own voice ("the team hopes to see you there"). No sign-off, no request to subscribe, like or follow.
+7. End the script as "The ending" below says. Its stance is a fair judgement of what was done, never a feeling of your own (rule 4). No sign-off, no request to subscribe, like or follow.
 """
 
 PRESENT_REPLY = """
@@ -209,6 +246,11 @@ Reply with JSON only, no code fence: {{"beats": [{{"from": [1], "text": "hook te
 }
 
 CLIP_BLOCK = voice.CLIP_BLOCK
+HOOK_LOW, HOOK_HIGH = 8, 42      # words a hook may have: asked for 12 to 32, with room either side
+LAST_ROOM = 35                   # words the last beat may run past its source beat: the stance and the question
+SLOW_START = re.compile(r"(?:wait|so|okay|ok|alright|all right|well|hey|guys|listen|look|yo)\b[,.!?… ]", re.I)
+ANY_VIDEO = re.compile(r"(?:so,? |and |but )?(?:what do you (?:guys |all )?(?:think|make of (?:it|this|that))|what are your thoughts|thoughts|do you agree|agree or disagree|what about you"
+                       r"|will you be (?:playing|buying|picking)(?: (?:it|this|one))?(?: up)?(?: at launch| day one)?|are you (?:excited|hyped))(?: (?:about|for|on) (?:it|this|that|all this))?\s*\?$", re.I)
 
 
 # Added when the user wrote notes for a Short that is started again from the beginning (links.py).
@@ -317,7 +359,7 @@ def plan(b: dict[str, Any]) -> dict[str, Any]:
         screen = [" ".join(str(o.get("text") or "").split()) for o in b.get("on_screen") or []]
         return {"mode": "present", "estimate": estimate_seconds(count, len(voice.split_for_voice("\n\n".join(beats)))), "parts": parts, "beats": beats, "clips": [],
                 "words": {"low": word_budget(CHECK_LOW + 1, n), "target": word_budget(ASK_SECONDS, n), "high": word_budget(ASK_HIGH_SECONDS, n)},
-                "news": b.get("news") or "", "screen": list(dict.fromkeys(s for s in screen if s))}
+                "news": b.get("news") or "", "screen": list(dict.fromkeys(s for s in screen if s)), "idea": b.get("idea") or b.get("news") or "", "kind": b.get("kind") or ""}
     beats = [p["text"] for p in parts if p["kind"] == "beat"]
     clips = [p for p in parts if p["kind"] == "clip"]
     clip_seconds = sum(c["seconds"] for c in clips)
@@ -335,7 +377,7 @@ def plan(b: dict[str, Any]) -> dict[str, Any]:
         most = MOST_CLIP_SHARE * TARGET_SECONDS
         kept = (clip_seconds, len(clips)) if mode == "expand" or clip_seconds <= most else (most, max(1, round(len(clips) * most / clip_seconds)))
         budget = {"low": word_budget(CHECK_LOW + 1, n, *kept), "target": word_budget(ASK_SECONDS, n, *kept), "high": word_budget(ASK_HIGH_SECONDS, n, *kept)}
-    return {"mode": mode, "estimate": estimate, "parts": parts, "beats": beats, "clips": clips, "words": budget}
+    return {"mode": mode, "estimate": estimate, "parts": parts, "beats": beats, "clips": clips, "words": budget, "idea": b.get("idea") or "", "kind": b.get("kind") or ""}
 
 
 # -- the request ----------------------------------------------------------------------------------------
@@ -347,12 +389,13 @@ def clip_block(n: int, who: str, said: str) -> str:
 def system_prompt(p: dict[str, Any], facts: bool) -> str:
     w = p["words"]
     if p["mode"] == "present":
-        return HEAD + PRESENT.format(target=w["target"], high=w["high"]) + "\n" + VOICE_RULES + "\n" + PRESENT_REPLY
+        return (HEAD + PRESENT.format(target=w["target"], high=w["high"], source_is=SOURCE_IS["skit" if p.get("kind") == "skit" else "reaction"])
+                + HOOK + CLOSE + "\n" + VOICE_RULES + "\n" + PRESENT_REPLY)
     mode = p["mode"] if p["mode"] != "expand" or facts else "keep"  # nothing to expand with: the source's own length
     if mode == "keep" and not p["clips"]:
         return PROMPT
     return (HEAD + INTRO.format(clip_intro=CLIP_INTRO if p["clips"] else "") + METHOD[mode].format(target=w["target"], low=w["low"], high=w["high"])
-            + (CLIP_RULES if p["clips"] else "") + "\n" + VOICE_RULES + "\n"
+            + (CLIP_RULES if p["clips"] else "") + HOOK + CLOSE + "\n" + VOICE_RULES + "\n"
             + REPLY[mode].format(clip_reply=', {"clip": 1}' if p["clips"] else ""))
 
 
@@ -378,6 +421,8 @@ def messages(src: Any, tics: list[str], previous: str = "", feedback: Optional[l
         if facts and p["mode"] == "expand":
             # the outlet's name is left out on purpose: shown it, the model writes "GameRant reported that..." into the read
             task["research_facts"] = [{"fact": i + 1, "text": f["text"]} for i, f in enumerate(facts)]
+    if p.get("idea"):
+        task["idea"] = p["idea"]
     if previous.strip():
         task["previous_draft"] = previous
         task["note"] = "A previous draft exists. Write a noticeably different version: new phrasing, same method."
@@ -445,8 +490,11 @@ def voice_problems(spoken: list[str], tics: list[str]) -> list[str]:
         out.append("The draft contains brackets, a hashtag or a link, which the voice would read aloud.")
     if re.search(r"\b(subscribe|like and|follow (me|for))\b", script, re.I):
         out.append("The draft asks for a subscribe, like or follow. The house standard has no spoken sign-off.")
-    if spoken and "?" not in " ".join(re.split(r"(?<=[.?!…])\s+", spoken[-1].strip())[-2:]):
-        out.append("The draft does not close on a question to the viewer. The last line is always one short question about the topic that invites a comment.")
+    last = re.split(r"(?<=[.?!…])\s+", spoken[-1].strip())[-1] if spoken else "?"
+    if not last.rstrip("\"”' ").endswith("?"):
+        out.append("The draft does not end on a question to the viewer. The very last sentence is one question about this video's own point, with nothing after it (no \"let me know\").")
+    elif spoken and (ANY_VIDEO.match(last.strip()) or len(words(last)) < 6):
+        out.append(f'The closing question ("{last.strip()}") would fit any video. Ask about this video\'s own point, with a name or detail of it in the question, so the viewer has to pick a side.')
     if re.search(r"\b(?:the|our) team (?:hopes?|can(?:'|’)?t wait|looks? forward)\b|\bsee you (?:there|in[- ]game)\b", script, re.I):
         out.append("The draft speaks for the studio (\"the team hopes\", \"see you there\"). The voice is an outside one talking to players.")
     if re.search(r"\b(?:it|that|this)(?:'s| is| was|’s) not\b[^.?!…]{1,80}[,.;]\s*(?:it|that|this)(?:'s| is| was|’s)\b", script, re.I):
@@ -461,6 +509,19 @@ def voice_problems(spoken: list[str], tics: list[str]) -> list[str]:
                 out.append(f'The draft keeps the source creator\'s phrase "{phrase}".')
         elif phrase in openers:
             out.append(f'A beat opens with "{phrase}", one of the source creator\'s habits.')
+    return out
+
+
+def hook_problems(text: str) -> list[str]:
+    """The opening beat on its own terms (HOOK): it is written from the video's idea, so it is not held to the
+    source's opening line, only to being a hook."""
+    n = len(words(text))
+    out = []
+    if not HOOK_LOW <= n <= HOOK_HIGH:
+        out.append(f"The hook is {n} words. It is one or two sentences, 12 to 32 words.")
+    m = SLOW_START.match(text.strip())
+    if m:
+        out.append(f'The hook opens on "{m.group(0).strip()}". Open on the game, company or person and the thing itself.')
     return out
 
 
@@ -489,7 +550,7 @@ def check(items: list[dict[str, Any]], p: dict[str, Any], tics: list[str], facts
     clips = [i["n"] for i in items if i["kind"] == "clip"]
 
     def result(short: str = "") -> dict[str, Any]:
-        pairs = [(" ".join(src[n - 1] for n in i["from"] if 1 <= n <= len(src)), i["text"]) for i in beats]
+        pairs = [(" ".join(src[n - 1] for n in i["from"] if 1 <= n <= len(src)), i["text"]) for i in (beats[1:] if len(beats) > 1 else beats)]
         said = "\n\n".join(i["text"] for i in spoken)
         chunks = len(voice.split_for_voice(said))
         seconds = estimate_seconds(len(words(said)), chunks, sum(src_clips[n]["seconds"] for n in clips if n in src_clips), len(clips))
@@ -530,11 +591,17 @@ def check(items: list[dict[str, Any]], p: dict[str, Any], tics: list[str], facts
     total_src = total_new = 0
     for k, i in enumerate(beats, 1):
         n, o = len(words(i["text"])), sum(len(words(src[m - 1])) for m in i["from"])
+        if k == 1:  # written from the idea, not from source beat 1
+            out += hook_problems(i["text"])
+            continue
+        if k == len(beats):  # it ends on the stance and the question, which the source's last beat need not have had
+            if n > o + LAST_ROOM:
+                out.append(f"The last beat is {n} words; the source's is {o}. Rewrite it, then the stance and the question, and no more.")
+            continue
         total_new, total_src = total_new + n, total_src + o
-        hook = mode == "tighten" and k == 1
-        if mode != "tighten" or hook:
+        if mode != "tighten":
             if abs(n - o) > max(6, o * BEAT_SLACK):
-                out.append(f"Beat {k} is {n} words; the source beat is {o}." if not hook else f"The hook is {n} words; the source's is {o}. Keep it about that length.")
+                out.append(f"Beat {k} is {n} words; the source beat is {o}.")
         elif n > o + max(6, o * BEAT_SLACK * 0.5):
             out.append(f"Beat {k} is {n} words but the source beats it covers have {o}. A tightened beat is never longer than what it covers.")
     if mode == "keep" and total_src and abs(total_new - total_src) > max(8, total_src * TOTAL_SLACK):
@@ -617,7 +684,7 @@ def check_present(items: list[dict[str, Any]], p: dict[str, Any], tics: list[str
     own = sorted(_digits(script) - _digits(" ".join([source, p.get("news") or ""] + list(p.get("screen") or []) + [f["text"] for f in facts])))
     if own:
         out.append(f"The draft has a figure ({own[0]}) that is not in the source, on screen or in the research facts. Use their figures only.")
-    out += voice_problems(said, tics)
+    out += hook_problems(said[0]) + voice_problems(said, tics)
     short = ""
     now = len(words(script))
     if seconds > CHECK_HIGH:

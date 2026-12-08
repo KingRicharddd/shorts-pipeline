@@ -59,8 +59,8 @@ export function beatMatch(sourceBeats: string[], script: string, blocks?: { kind
 
 const MODE_WORDS: Record<string, string> = {
   keep: 'The source already fits 70 to 90 s, so it was rewritten at its own length.',
-  present: 'The source is one person’s reaction to a piece of news, so this script presents the news itself: no opinion taken over, none of the creator’s own picture or sound. The match figure is low on purpose.',
-  tighten: 'The source runs long, so it was tightened: same story, hook kept, the least important beats cut or merged. Nothing was added.',
+  present: 'The source is one person’s reaction to a piece of news, or a skit, so this script presents what it is about instead: no opinion taken over, none of the creator’s own picture or sound. The match figure is low on purpose.',
+  tighten: 'The source runs long, so it was tightened: same story, the least important beats cut or merged. Nothing was added.',
   expand: 'The source runs short, so real, sourced context was added to it. Its own beats were not stretched.'
 }
 

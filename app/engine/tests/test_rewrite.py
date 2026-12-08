@@ -20,6 +20,9 @@ SRC = ["This game just got delayed again.", "The studio says it needs until next
 GOOD = ["This game just slipped again.", "The studio now says it needs until next year.", "Is it still worth waiting for? Let me know."]
 GOOD_SCRIPT = "\n\n".join(GOOD)
 TICS = ["Signs off with 'Tell me below'", "Uses 'Listen,' to start"]
+# a draft that passes the checks: a hook written fresh from the idea, and an ending of a stance and a question about it
+PASSING = ["This studio just pushed its game back again, and the reason it gives is thin.", "The studio now says it needs until next year.",
+           "A second delay is a bad sign. Is this game still worth the wait, or are you done with it?"]
 
 
 def bd(seconds: float = 80.0) -> dict:
@@ -35,10 +38,16 @@ def answer(script: str = GOOD_SCRIPT, problems: list | None = None, cost: float 
 
 class TheClose(unittest.TestCase):
     def test_a_script_must_close_on_a_question_and_never_speak_for_the_studio(self):
-        ok = ["The new league starts next week.", "It adds a trade menu you open from the map. Will you be playing at launch? Let me know."]
+        ok = ["The new league starts next week.", "It adds a trade menu you open from the map. Is that menu enough to bring you back, or is this league a skip?"]
         self.assertEqual(rewrite.voice_problems(ok, []), [])
+        for tail in ("Will you be playing at launch? Let me know.", "Is it enough to bring you back? Let me know."):
+            trailing = rewrite.voice_problems([ok[0], "It adds a trade menu. " + tail], [])
+            self.assertTrue(any("does not end on a question" in x for x in trailing), (tail, trailing))
+        for tail in ("What do you think?", "So, what are your thoughts on this?", "Will you be playing at launch?", "Are you excited?", "Good or bad?"):
+            anyone = rewrite.voice_problems([ok[0], "It adds a trade menu. " + tail], [])
+            self.assertTrue(any("would fit any video" in x for x in anyone), (tail, anyone))
         flat = rewrite.voice_problems(["Is it any good? Hard to say.", "The new league starts next week. That is all we know."], [])
-        self.assertTrue(any("does not close on a question" in x for x in flat), flat)
+        self.assertTrue(any("does not end on a question" in x for x in flat), flat)
         studio = rewrite.voice_problems(["The new league starts next week.", "The team hopes to see you there. Will you go?"], [])
         self.assertTrue(any("speaks for the studio" in x for x in studio), studio)
 
@@ -49,17 +58,31 @@ class DraftChecks(unittest.TestCase):
         self.assertEqual(rewrite.source_beats(bd()), SRC)
 
     def test_a_good_draft_passes(self):
-        self.assertEqual(rewrite.problems(GOOD, SRC, TICS), [])
+        self.assertEqual(rewrite.problems(PASSING, SRC, TICS), [])
+
+    def test_the_hook_is_judged_as_a_hook_not_against_the_sources_opening(self):
+        self.assertEqual(rewrite.hook_problems(PASSING[0]), [])
+        self.assertIn("The hook is 5 words. It is one or two sentences, 12 to 32 words.", rewrite.problems(GOOD, SRC, []))
+        slow = rewrite.hook_problems("Wait, this studio just pushed its game back again, and the reason is thin.")
+        self.assertTrue(any('opens on "Wait,"' in x for x in slow), slow)
+        for must in ("NOT a rewording of the source's opening line", 'from "idea"', "a stance and then a question", "would fit any video"):
+            self.assertIn(must, rewrite.PROMPT)
+        b = bd()
+        self.assertNotIn("idea", json.loads(rewrite.messages(rewrite.plan(b), [])[1]["content"]))
+        task = json.loads(rewrite.messages(rewrite.plan(dict(b, idea="The game slipped a second time.")), [])[1]["content"])
+        self.assertEqual(task["idea"], "The game slipped a second time.")
 
     def test_shape_and_length_problems(self):
         self.assertEqual(rewrite.problems(GOOD[:2], SRC, []), ["The draft has 2 beats; the source has 3."])
         long = [GOOD[0], GOOD[1] + " and honestly that is a very long time to ask anybody to sit around for it", GOOD[2]]
         found = rewrite.problems(long, SRC, [])
         self.assertIn("Beat 2 is 25 words; the source beat is 8.", found)
-        self.assertIn("The draft is 39 words; the source is 23.", found)
+        self.assertIn("The draft is 25 words; the source is 8.", found, "the hook and the last beat are not held to their source beats")
+        tail = [PASSING[0], PASSING[1], PASSING[2] + " " + " ".join(["and more"] * 20)]
+        self.assertIn("The last beat is 60 words; the source's is 9. Rewrite it, then the stance and the question, and no more.", rewrite.problems(tail, SRC, []))
 
     def test_too_close_and_too_far(self):
-        self.assertEqual(rewrite.problems(SRC, SRC, []), ["100% of the draft's wording is the source's own. It is too close to the original."])
+        self.assertIn("100% of the draft's wording is the source's own. It is too close to the original.", rewrite.problems(SRC, SRC, []))
         far = ["Another slip for our favourite title.", "Developers claim they require twelve more months.", "Would you keep holding out? Comment your thoughts please."]
         self.assertTrue(any("drifted too far" in p for p in rewrite.problems(far, SRC, [])))
 
@@ -84,7 +107,7 @@ class DraftChecks(unittest.TestCase):
         self.assertIn('The draft keeps the source creator\'s phrase "tell me below".', rewrite.problems(kept, SRC, TICS))
         opener = ["Listen, this game just slipped again.", GOOD[1], GOOD[2]]
         self.assertIn('A beat opens with "listen", one of the source creator\'s habits.', rewrite.problems(opener, SRC, TICS))
-        self.assertEqual(rewrite.problems(GOOD, SRC, ["Speaks quickly"]), [], "a habit with no quoted phrase cannot be searched for")
+        self.assertEqual(rewrite.problems(PASSING, SRC, ["Speaks quickly"]), [], "a habit with no quoted phrase cannot be searched for")
 
     def test_the_editors_notes_reach_the_writer_only_when_there_are_some(self):
         plain = rewrite.messages(SRC, TICS)

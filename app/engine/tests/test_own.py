@@ -113,6 +113,26 @@ class IndexAndClips(unittest.TestCase):
         self.assertEqual({s["what"] for s in own.saved(idx, self.cache, set())}, {"player firing a laser", "player firing at bugs"},
                          "clips of whole stretches are no longer offered once the index marks action")
 
+    def test_drives_crashes_deaths_and_people_take_turns_with_the_fights(self):
+        path = self.dir / "index.json"
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        raw["recordings"][0]["stretches"] += [
+            {"id": "a0", "start": 1.0, "end": 6.0, "kind": "combat", "quality": 3, "note": "player firing at police", "action": True},
+            {"id": "a1", "start": 7.0, "end": 12.0, "kind": "combat", "quality": 3, "note": "player firing from a car", "action": True},
+            {"id": "m0", "start": 13.0, "end": 18.0, "kind": "driving", "quality": 3, "note": "player speeding down a highway"},
+            {"id": "m1", "start": 19.0, "end": 24.0, "kind": "crash", "quality": 3, "note": "player's car hitting a truck"},
+            {"id": "m2", "start": 25.0, "end": 30.0, "kind": "death", "quality": 3, "note": "player run over, screen fading"},
+            {"id": "m3", "start": 31.0, "end": 36.0, "kind": "npc", "quality": 3, "note": "player arguing with a shopkeeper"}]
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        idx = own.find(self.root / "index", "Test Game")
+        log: list[str] = []
+        got = own.take(idx, 5, log.append, cache=self.cache)
+        kinds = {next(k for k in ("highway", "truck", "fading", "shopkeeper", "firing") if k in s["what"]) for s in got}
+        self.assertEqual(kinds, {"highway", "truck", "fading", "shopkeeper", "firing"}, "one of each sort before a second fight")
+        asked = own.take(idx, 2, log.append, cache=self.cache, asked=["and then you crash straight into a wall"])
+        self.assertIn("truck", asked[0]["what"], "a shot that talks of a crash gets one first")
+        self.assertEqual(len(own.saved(idx, self.cache, set())), 5, "the editor is offered them like the moments of action")
+
     def test_a_recording_that_moved_is_said_not_fatal(self):
         idx = own.find(self.root / "index", "Test Game")
         self.rec.unlink()

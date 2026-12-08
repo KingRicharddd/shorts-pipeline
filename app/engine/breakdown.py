@@ -47,7 +47,7 @@ MIN_CLIP_WORDS = 3
 CLIP_JOIN_GAP = 1.0      # clip lines by one speaker this close together are one clip
 MOST_CLIP = 0.6          # a reply that marks more than this share of the speech as clips has mixed the two up
 MOST_CLIPS = 2           # played clips a Short may keep. More, and it is not rewritten around them: it is presented (see `settle_kind`)
-KINDS = ("report", "commentary", "reaction", "interview")
+KINDS = ("report", "commentary", "reaction", "interview", "skit")
 MIN_COVERAGE = 0.75      # the transcript must reach at least this far into the Short
 LENGTH_TOLERANCE = 0.10  # the model's idea of the length may be off by this share (or 5 s, whichever is more)
 
@@ -67,14 +67,15 @@ Keep on_screen to changes of picture, not one entry per caption word."""
 # Whose voice each line is. Asked in a second, small request of its own: adding it to PROMPT made a 179 s Short's
 # transcript stop early or run past the end in 3 replies of 5 (2026-12-02), where the plain prompt passed 3 of 3.
 CLIP_PROMPT = """Listen to this YouTube Short. Below are its spoken lines, numbered, with their times.
-One voice, the creator's, speaks most of a Short like this: the voice that narrates, explains and gives opinions. It is the creator's line whatever the picture shows meanwhile: gameplay, a trailer or a character on screen do not change whose voice it is. The creator reading something aloud, quoting someone or putting on a voice is still the creator. A creator who is SEEN talking (a face cam, a stream, a webcam in the corner) is still the creator: their own lines, shouted or calm, are never a played recording.
+One voice, the creator's, speaks most of a Short like this: the voice that narrates, explains and gives opinions. It is the creator's line whatever the picture shows meanwhile: gameplay, a trailer or a character on screen do not change whose voice it is. The creator reading something aloud, quoting someone or putting on a voice is still the creator. A creator who is SEEN talking (a face cam, a stream, a webcam in the corner) is still the creator: their own lines, shouted or calm, are never a played recording. A creator ACTING a scene and playing every part in it (a gamer and a developer, a player and an NPC, a boss and an employee), with a changed voice, costume, camera angle or caption for each part, is still the creator in every line: none of it is a played recording.
 Sometimes the creator stops talking and plays a recording in which a DIFFERENT voice is heard: a news anchor, an interviewer or the person interviewed, a trailer's own voice-over, a line spoken by a game character.
 List only the lines where the voice heard is not the creator's. When unsure, leave the line out.
 Reply with JSON only, no code fence:
 {"creator_voice": "the creator's voice in a few words",
  "clips": [{"lines": [numbers of the lines heard in one played recording], "who": "who is speaking in it, as exactly as the video lets you tell", "voice": "how this voice differs from the creator's", "shown": "what the picture shows meanwhile"}],
  "captions": true or false,
- "kind": "report" or "commentary" or "reaction" or "interview",
+ "kind": "report" or "commentary" or "reaction" or "interview" or "skit",
+ "idea": "the subject of this video and the one point it makes about it, stated as a plain claim in one or two sentences a stranger would understand, with its names and numbers. Never what happens in the video, and never 'the creator' or 'the video'",
  "news": "the news or fact this video is about, in one to three plain neutral sentences, with its names, numbers and dates; empty when there is none"}
 "clips" is [] when the creator speaks every line. "captions" is true when the video shows its spoken words as captions on the picture.
 "kind" is what the video mostly IS. Pick one:
@@ -82,7 +83,9 @@ Reply with JSON only, no code fence:
 - "commentary": the creator argues a point of view in a composed way: a take, a criticism, a prediction or a recommendation, backed by reasons or examples ("the one flaw this game has", "why this will fail"). Scripted or calm, addressed to the viewer.
 - "reaction": the creator is venting, live and emotional, at something in front of them: an outburst at an article, post or announcement they are reading, with shouting, swearing, insults or lines aimed at the company itself ("you disgust me", "what are you doing?"). The feeling is the content; there is little argument or information beyond it. Having a strong opinion is NOT enough: a composed opinion is "commentary".
 - "interview": mostly other people's recordings, with the creator saying little.
-When unsure between "commentary" and "reaction", answer "commentary".
+- "skit": the creator ACTS a made-up scene instead of talking to the viewer, usually as a joke about a game, a company or players. One person plays every part: two or more characters who speak TO EACH OTHER (a kid and a parent, a player and a developer, a boss and an employee), or a single character living through a pretend situation (pretending to play a game that does absurd things, pretending to be the developer). The lines are spoken in character, inside the scene, not as statements to the viewer. One put-on voice for a single quoted line inside a normal explanation is NOT a skit.
+When unsure between "commentary" and "reaction", answer "commentary". When unsure whether it is a skit, it is one only if most of the lines are spoken in character inside a scene.
+"idea" for a skit is the real thing the skit jokes about, never the plot of the scene. Not "a student fails to talk his mom into a day off and finds his whole class skipped too", but "GTA 6's launch is so big that students and teachers alike are staying home for it".
 "news" states only what happened, never how the creator feels about it. Take it from what is said and from any article or post shown on screen.
 
 Lines:
@@ -310,10 +313,10 @@ def mark_clips(b: dict[str, Any], text: str) -> list[str]:
     if clips:  # only a Short with a clip carries these: one without is stored exactly as before
         b["clips"] = clips
         b["captions"] = raw.get("captions") is True
-    return notes + settle_kind(b, raw.get("kind"), raw.get("news"))
+    return notes + settle_kind(b, raw.get("kind"), raw.get("news"), raw.get("idea"))
 
 
-def settle_kind(b: dict[str, Any], kind: Any, news: Any) -> list[str]:
+def settle_kind(b: dict[str, Any], kind: Any, news: Any, idea: Any = None) -> list[str]:
     """What kind of video the source is, and what that means for the Short made from it. Returns notes in plain words.
 
     A report (and a Short with up to MOST_CLIPS played clips) is stored as before and rewritten by the usual method.
@@ -321,13 +324,23 @@ def settle_kind(b: dict[str, Any], kind: Any, news: Any) -> list[str]:
     news instead, in the house voice, with none of the creator's own picture or sound (`style` "present",
     rewrite.py). So is a Short that plays more than MOST_CLIPS clips: cutting back and forth between the cloned
     voice and other people's recordings that often is disorienting (owner, 2026-12-03). Either way its clip marks
-    are taken off, and `news` is kept: what happened, with no opinion in it."""
+    are taken off, and `news` is kept: what happened, with no opinion in it.
+
+    A skit, one creator acting every part of a made-up scene, is presented too (owner, 2026-12-08): one cloned voice
+    cannot play the parts, and a beat-for-beat rewrite of dialogue reads as nonsense. The Short made from it says
+    the point the skit makes, straight to the viewer.
+
+    `idea`, what the video is about and the one point it makes, is kept for every kind: the hook is written from it
+    (rewrite.py), not from the source's own opening line."""
     kind = kind if kind in KINDS else ""
     news = " ".join(str(news or "").split())[:600]
+    idea = " ".join(str(idea or "").split())[:400]
     clips = b.get("clips") or []
     if kind:
         b["kind"] = kind
-    if kind != "reaction" and len(clips) <= MOST_CLIPS:
+    if idea:
+        b["idea"] = idea
+    if kind not in ("reaction", "skit") and len(clips) <= MOST_CLIPS:
         return []
     for row in b["transcript"]:
         for k in ("speaker", "who", "clip"):
@@ -335,7 +348,10 @@ def settle_kind(b: dict[str, Any], kind: Any, news: Any) -> list[str]:
     b.pop("clips", None)
     b.pop("captions", None)
     b["style"] = "present"
-    b["news"] = news
+    b["news"] = news or (idea if kind == "skit" else "")
+    if kind == "skit":
+        return ["This Short is a skit: the creator acts out a scene and plays every part. One voice cannot play the parts, so the Short made from it says the point the skit makes, straight to the viewer, with none of the creator's own picture or sound."
+                + ("" if b["news"] else " No clear point could be made out underneath it.")]
     if kind == "reaction":
         return ["This Short is one person's reaction to a piece of news, so the Short made from it presents the news itself: no opinion taken over, and none of the creator's own picture or sound."
                 + ("" if news else " No clear news could be made out underneath it.")]

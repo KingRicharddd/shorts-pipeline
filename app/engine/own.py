@@ -23,7 +23,8 @@ from typing import Any, Callable, Iterable, Optional
 from . import assemble, footage, match
 from .shots import same_subject
 
-KINDS = ("combat", "traversal", "drop", "cinematic")   # the kinds of moment worth showing; menus, hubs and the desktop are not
+SEEN = ("driving", "crash", "death", "npc")   # moments of an open-world game picked out by eye, as the moments of action are: good wherever they are cut
+KINDS = ("combat", "traversal", "drop", "cinematic") + SEEN   # the kinds of moment worth showing; menus, hubs and the desktop are not
 MIN_QUALITY = 2          # of 0 to 3, as the index marks each stretch
 MIN_SECONDS = 4.0        # a shorter stretch cannot hold a shot with room to seat it
 AUTO_SHARE = 0.4         # "Automatic": this much of a game's shots show the user's own footage, where it is indexed
@@ -33,6 +34,10 @@ ASKED = {              # a kind of moment other than a fight, and the words of a
     "drop": ("drop pod", "drop pods", "hellpod", "drops in", "drop in", "dropping in", "dropping into", "landing", "lands on", "deploy"),
     "traversal": ("running", "sprinting", "exploring", "walking", "traversal", "on foot"),
     "cinematic": ("cutscene", "cinematic", "intro"),
+    "driving": ("driving", "drive", "drives", "car", "cars", "chase", "chases", "speeding", "racing", "race", "vehicle", "vehicles", "highway", "traffic"),
+    "crash": ("crash", "crashes", "crashing", "crashed", "wreck", "wrecks", "collision", "explosion", "explodes"),
+    "death": ("die", "dies", "died", "dying", "death", "deaths", "killed", "wasted", "busted"),
+    "npc": ("npc", "npcs", "pedestrian", "pedestrians", "crowd", "crowds", "strangers", "bystander", "bystanders", "living world"),
 }
 TAG = "\x00own"          # ends the name of the half of a subject that is filled from own footage (stages.real_footage)
 _LOCK = threading.Lock()
@@ -201,15 +206,22 @@ def _cut(st: dict[str, Any], out: Path) -> None:
 def take(idx: dict[str, Any], count: int, log: Callable[[str], None], *, cache: Path, avoid: frozenset[str] | set[str] = frozenset(),
          need: float = 0.0, asked: Iterable[str] = ()) -> list[dict[str, Any]]:
     """`count` clips of the game as sources, each cut out now unless its file is already there. A shot is about two
-    seconds, so the picture has to be mid-fight wherever it is cut: the moments the index marks as action (the player
-    firing, start to end) come first, then other fights, then the rest; the least used first within each (best first
-    among equals, spread over the recordings). `asked` is what the shots say and are meant to show: a kind of moment
+    seconds, so the picture has to hold wherever it is cut: the moments picked out by eye come first (the player
+    firing start to end, and in an open-world game the drives, crashes, deaths and people: SEEN), a clip of each sort
+    in turn so a Short is not all one firefight; then other fights, then the rest; the least used first within each
+    (best first among equals, spread over the recordings). `asked` is what the shots say and are meant to show: a kind of moment
     they name (a drop, a run: ASKED) gets one clip of that kind ahead of the fights. `avoid` names clip files not to
     give; `need` is the shortest a clip may be. Fewer than asked, or none, when the index has no more."""
     used = ledger(idx["dir"])
-    order = sorted((s for s in idx["stretches"] if s["name"] not in avoid and s["end"] - s["start"] >= need + 0.5),
-                   key=lambda s: (0 if s["action"] else 1 if s["kind"] == "combat" else 2, len((used.get(s["name"]) or {}).get("jobs") or []),
-                                  -s["quality"], hashlib.sha1(s["name"].encode()).hexdigest()))
+    pool = sorted((s for s in idx["stretches"] if s["name"] not in avoid and s["end"] - s["start"] >= need + 0.5),
+                  key=lambda s: (len((used.get(s["name"]) or {}).get("jobs") or []), -s["quality"], hashlib.sha1(s["name"].encode()).hexdigest()))
+    sorts: dict[str, list[dict[str, Any]]] = {}
+    for s in pool:
+        if s["action"] or s["kind"] in SEEN:
+            sorts.setdefault("action" if s["action"] else s["kind"], []).append(s)
+    turns = [g[k] for k in range(max((len(g) for g in sorts.values()), default=0)) for g in sorts.values() if k < len(g)]
+    order = (turns + [s for s in pool if not s["action"] and s["kind"] == "combat"]
+             + [s for s in pool if not s["action"] and s["kind"] not in SEEN and s["kind"] != "combat"])
     said = " ".join(asked).lower()
     first = [st for st in (next((s for s in order if s["kind"] == kind), None) for kind, words in ASKED.items()
                            if any(re.search(r"\b" + re.escape(w) + r"\b", said) for w in words)) if st]
@@ -244,13 +256,13 @@ def take(idx: dict[str, Any], count: int, log: Callable[[str], None], *, cache: 
 
 def saved(idx: dict[str, Any], cache: Path, skip: set[str]) -> list[dict[str, Any]]:
     """The clips already made for a game, as sources, least used first; at most SHOWN_SAVED, none whose file is in
-    `skip`. Where the index marks moments of action, only clips of those are offered: an older clip of a whole
-    stretch may show two seconds of running."""
+    `skip`. Where the index marks moments of action, only clips of those (and of the other moments picked out by
+    eye: SEEN) are offered: an older clip of a whole stretch may show two seconds of running."""
     out = []
     only = any(s["action"] for s in idx["stretches"])
     for name, rec in sorted(ledger(idx["dir"]).items(), key=lambda kv: (len(kv[1].get("jobs") or []), kv[0])):
         file = idx["dir"] / "clips" / name
-        if len(out) >= SHOWN_SAVED or str(file) in skip or not rec.get("seconds") or not file.is_file() or (only and rec.get("action") is not True):
+        if len(out) >= SHOWN_SAVED or str(file) in skip or not rec.get("seconds") or not file.is_file() or (only and rec.get("action") is not True and rec.get("kind") not in SEEN):
             continue
         try:
             src = _source(idx, name, rec)

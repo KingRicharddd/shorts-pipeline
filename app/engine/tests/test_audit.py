@@ -15,7 +15,9 @@ from engine.openrouter import ModelError
 from engine.stages import make_script
 
 from .helpers import EngineCase, Gauge, instrumented_stages, jobs_by, quiet, wait_until
-from .test_rewrite import GOOD, GOOD_SCRIPT, SRC, answer, bd
+from .test_rewrite import PASSING as GOOD, SRC, answer, bd
+
+GOOD_SCRIPT = "\n\n".join(GOOD)
 
 # A draft that passes every check the Script stage had before the audit, and still has a hard ban in it.
 TELL = [GOOD[0], "The studio now says it needs until next year; that's the plan.", GOOD[2]]
@@ -108,7 +110,7 @@ class ThePass(unittest.TestCase):
         self.assertEqual((a["ran"], a["used"], a["changed"], a["blocks"], a["cost"], a["before"], a["after"]), (True, True, 1, 3, 0.006, "1 hard ban", "clean"))
         self.assertEqual(a["flags"], ["Block 2 has no source for the date."])
         task = json.loads(chat.sent[0]["messages"][1]["content"])
-        self.assertEqual(([row["words"] for row in task["script"]], task["lint"]), ([5, 12, 9], [{"block": 2, "found": ";", "kind": "semicolon"}]))
+        self.assertEqual(([row["words"] for row in task["script"]], task["lint"]), ([15, 12, 20], [{"block": 2, "found": ";", "kind": "semicolon"}]))
         self.assertEqual(chat.sent[0]["model"], "some/model")
         sent = json.dumps(chat.sent).lower()
         for private in ("richard", "crimson", "oni", "darth"):

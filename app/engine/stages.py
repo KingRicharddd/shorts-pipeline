@@ -258,11 +258,13 @@ def make_script(runner: rewrite.Runner = rewrite.run, researcher: Optional[Resea
             b = dict(b, research=facts)
         elif shape["mode"] == "present":
             if researcher is not None and d.research() is None:
-                ctx.log("The source is a reaction, not a report, so the news underneath it is researched and presented instead")
+                ctx.log("The source is a skit, so the real thing it makes fun of is researched and presented instead" if shape.get("kind") == "skit"
+                        else "The source is a reaction, not a report, so the news underneath it is researched and presented instead")
             said = " ".join([shape["news"]] + shape["screen"] + shape["beats"])
             facts = find_research(job, ctx, said)
             if not shape["news"] and not shape["screen"] and not facts:
-                ctx.fail("This Short is one person's opinion, and no news could be found underneath it to present. Skip it, or write the script by hand.", retry=False)
+                ctx.fail("This Short is a skit, and no real point could be found underneath it to present. Skip it, or write the script by hand." if shape.get("kind") == "skit"
+                         else "This Short is one person's opinion, and no news could be found underneath it to present. Skip it, or write the script by hand.", retry=False)
             b = dict(b, research=facts)
         elif shape["mode"] == "tighten":
             ctx.log(f"The source would run about {shape['estimate']:.0f} s in this voice, over the {rewrite.HOUSE_CEILING_SECONDS:.0f} s target, so it is tightened to about {rewrite.TARGET_SECONDS:.0f} s")

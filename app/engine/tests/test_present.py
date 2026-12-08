@@ -42,9 +42,34 @@ class TheKindOfSource(unittest.TestCase):
         breakdown.mark_clips(plain, answer(plain, "nonsense"))
         self.assertEqual((plain.get("style"), plain.get("kind"), "clips" in plain), (None, None, False), "an unknown kind changes nothing")
 
+    def test_a_skit_is_presented_from_its_point_and_every_kind_keeps_its_idea(self):
+        b = source((2, 4))
+        raw = json.loads(answer(b, "skit", news=""))
+        raw["idea"] = "Helldivers now pays out a Major Order only to players who log in while it runs, and the joke is that loyal players get nothing."
+        notes = breakdown.mark_clips(b, json.dumps(raw))
+        self.assertEqual((b["style"], b["kind"], b["news"], b["idea"], "clips" in b), ("present", "skit", raw["idea"], raw["idea"], False))
+        self.assertIn("is a skit", notes[-1])
+        p = rewrite.plan(b)
+        self.assertEqual((p["mode"], p["kind"], p["idea"]), ("present", "skit", raw["idea"]))
+        system, user = rewrite.messages(p, [])
+        self.assertIn("The source Short is a skit", system["content"])
+        self.assertIn("write no dialogue and no characters", system["content"])
+        self.assertNotIn("personal reaction to a piece of news", system["content"])
+        self.assertEqual(json.loads(user["content"])["idea"], raw["idea"])
+        plain = source()
+        raw = json.loads(answer(plain, "report"))
+        raw["idea"] = "Rewards changed."
+        breakdown.mark_clips(plain, json.dumps(raw))
+        self.assertEqual((plain.get("style"), plain["idea"]), (None, "Rewards changed."), "a report is rewritten as before, with its idea kept for the hook")
+        for must in ('"skit"', "One person plays every part", "TO EACH OTHER", "playing every part", '"idea"', "never the plot of the scene"):
+            self.assertIn(must, breakdown.CLIP_PROMPT)
+
     def test_the_question_tells_a_composed_opinion_from_venting(self):
         for must in ('"commentary"', '"reaction"', "SEEN talking", "never how the creator feels", 'answer "commentary"'):
             self.assertIn(must, breakdown.CLIP_PROMPT)
+
+
+HOOK = "Helldivers just changed who gets paid for a Major Order, and you now have to log in while it runs."
 
 
 class ThePresentation(unittest.TestCase):
@@ -67,27 +92,27 @@ class ThePresentation(unittest.TestCase):
 
     def draft(self, hook: str, words: int = 250) -> list[dict]:
         body = " ".join(["Players now have to be online while an order runs to get paid for it, and plenty of them are unhappy about that."] * 30).split()[:words]
-        return rewrite.parse_present(json.dumps({"beats": [{"text": hook, "facts": []}, {"text": " ".join(body) + ". Will you keep playing?", "facts": [1]}]}), 2)
+        return rewrite.parse_present(json.dumps({"beats": [{"text": hook, "facts": []}, {"text": " ".join(body) + ". Is a forced login a fair price for those rewards, or should Helldivers hand them back?", "facts": [1]}]}), 2)
 
     def test_a_draft_is_checked_for_borrowed_feeling_figures_and_length(self):
         p = self.shape()
-        good = rewrite.check_present(self.draft("Helldivers changed who gets rewards."), p, [], self.FACTS)
+        good = rewrite.check_present(self.draft(HOOK), p, [], self.FACTS)
         self.assertEqual((good["problems"], good["used"]), ([], [1]))
         self.assertTrue(rewrite.HOUSE_FLOOR_SECONDS <= good["seconds"] <= rewrite.HOUSE_CEILING_SECONDS)
-        mine = rewrite.check_present(self.draft("Honestly, this disgusts me."), p, [], self.FACTS)
+        mine = rewrite.check_present(self.draft(HOOK + " Honestly, this disgusts me."), p, [], self.FACTS)
         self.assertTrue(any("takes the reaction as its own" in x for x in mine["problems"]), mine["problems"])
-        made_up = rewrite.check_present(self.draft("It lost 90% of its players."), p, [], self.FACTS)
+        made_up = rewrite.check_present(self.draft(HOOK + " It lost 90% of its players."), p, [], self.FACTS)
         self.assertTrue(any("figure (90)" in x for x in made_up["problems"]), made_up["problems"])
-        long = rewrite.check_present(self.draft("Helldivers changed who gets rewards.", 420), p, [], self.FACTS)
+        long = rewrite.check_present(self.draft(HOOK, 420), p, [], self.FACTS)
         self.assertTrue(any("must come in under" in x for x in long["problems"]))
-        thin = rewrite.check_present(self.draft("Helldivers changed who gets rewards.", 60), p, [], self.FACTS)
+        thin = rewrite.check_present(self.draft(HOOK, 60), p, [], self.FACTS)
         self.assertEqual((thin["problems"], "nothing was padded" in thin["short"]), ([], True), "short is allowed once the research is used up")
         self.assertEqual(self.draft("x")[0]["from"], [1, 2], "each block is matched against the whole source")
 
     def test_one_paid_call_writes_it(self):
         b = source()
         breakdown.mark_clips(b, answer(b, "reaction"))
-        reply = json.dumps({"beats": [{"text": i["text"], "facts": i["facts"]} for i in self.draft("Helldivers changed who gets rewards.")]})
+        reply = json.dumps({"beats": [{"text": i["text"], "facts": i["facts"]} for i in self.draft(HOOK)]})
         real, rewrite.openrouter.chat = rewrite.openrouter.chat, lambda body: {"text": reply, "cost": 0.02, "tokens_in": 1, "tokens_out": 1}
         self.addCleanup(setattr, rewrite.openrouter, "chat", real)
         got = rewrite.run(dict(b, research=self.FACTS), "m")

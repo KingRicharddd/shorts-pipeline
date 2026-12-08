@@ -159,8 +159,8 @@ class Checks(unittest.TestCase):
         self.assertIn("Use more of the research facts (2 of 5 used)", says(body[:2]))
         first = [body[0]] + self.expanded(p, body[1:])
         self.assertIn("may not open or close the script", " ".join(rewrite.check(first, p, [], facts)["problems"]))
-        stretched = [beat(1, reword(p["beats"][0]) + " " + sentence(20, "stretch"))] + self.expanded(p, body)[1:]
-        self.assertIn("Beat 1 is", " ".join(rewrite.check(stretched, p, [], facts)["problems"]), "an existing line is never stretched to gain length")
+        stretched = [dict(i, text=i["text"] + " " + sentence(20, "stretch")) if i.get("from") == [2] else i for i in self.expanded(p, body)]
+        self.assertIn("Beat 2 is", " ".join(rewrite.check(stretched, p, [], facts)["problems"]), "an existing line is never stretched to gain length")
 
     def test_too_little_real_material_passes_short_and_says_so(self):
         p = rewrite.plan(source([14, 30, 30, 30, 30]))
