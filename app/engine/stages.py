@@ -659,6 +659,28 @@ def footage_worker(finder: Optional[footage.Finder] = None, matcher: Optional[ma
             found["errors"].pop(name, None)
             ctx.log(f"Your own footage: {len(got)} clips of {idx['game']} for {len(picks)} of its {len(sub['shots'])} shots"
                     + ("" if others else " (nothing else was found for it)"))
+        # -- FILLER: a Short about a company or a person may find nothing official at all (job 62, 2026-12-08: Twitch's
+        # new CEO). Rather than stop, it then shows the user's own gameplay (Richard, 2026-12-08): one indexed game,
+        # a different one from job to job, given to the main subject and lent to the rest. Not while a search may
+        # yet work on another try, and not when own footage is switched off (0%).
+        if not found["sources"] and not clips_of and cfg["percent"] != 0 and not any((found.get("retry") or {}).values()):
+            pool = [x for x in own._all(cfg["dir"]) if x["stretches"]
+                    and (cfg["games"] is None or any(g == x["game"] or shots.same_subject(g, x["game"]) for g in cfg["games"]))]
+            sub = next((x for x in subjects if x["name"] == main), subjects[0])
+            if pool:
+                idx = pool[job.id % len(pool)]
+                try:
+                    got = own.take(idx, min(len(plan), own.MAX_CLIPS * 2), ctx.log, cache=p["cache"])
+                except (JobCancelled, EngineStopping, StageFailed):
+                    raise
+                except Exception as e:
+                    ctx.log(f"Your own footage of \"{idx['game']}\" could not be read ({type(e).__name__}).")
+                    got = []
+                if got:
+                    main = sub["name"]
+                    mine_of[main], clips_of[main], index_of[main] = list(sub["shots"]), got, idx
+                    found["errors"].clear()
+                    ctx.log(f"No official footage was found for this Short, so it shows your own footage of {idx['game']} instead ({len(got)} clips).")
         # -- end of OWN FOOTAGE (the filling below knows the two halves as `parts`)
         if not found["sources"] and not clips_of:  # nothing for any subject: the one reason this stage stops a job
             # Worth another go when any subject failed for a passing reason (a download, the network, a bad answer).

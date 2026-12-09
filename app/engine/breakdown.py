@@ -50,6 +50,7 @@ MOST_CLIPS = 2           # played clips a Short may keep. More, and it is not re
 KINDS = ("report", "commentary", "reaction", "interview", "skit")
 MIN_COVERAGE = 0.75      # the transcript must reach at least this far into the Short
 LENGTH_TOLERANCE = 0.10  # the model's idea of the length may be off by this share (or 5 s, whichever is more)
+MOST_DRIFT = 0.25        # times that run this far past the real end are the model's clock running slow: they are squeezed to fit, not refused
 
 PROMPT = """You are breaking down a YouTube Short so a writer can study how it is built. Watch and listen to all of it.
 Reply with JSON only, no code fence, in exactly this shape:
@@ -392,12 +393,22 @@ def read(text: str, real_seconds: Optional[float] = None) -> tuple[dict[str, Any
             if not clock:
                 notes.append(f"The model wrote the Short's length as {said:g}, meaning {_clock_text(as_clock(said) or 0)}, so it was read as {as_clock(said):g} s.")
             said = as_clock(said)
+    beats, on_screen = _timed(lists[1], ("purpose", "summary"), clock), _timed(lists[2], ("what", "text"), clock)
+    last = max(r["end"] for r in transcript)
+    if real_seconds and real_seconds + _slack(real_seconds) < last <= real_seconds * (1 + MOST_DRIFT):
+        # The words are right and in order but the model's clock ran slow, the same way every time it is asked (job 54,
+        # 2026-12-08: 88 s of times on a 77 s Short, three replies of three). Asking again cures nothing; the times do
+        # fit when squeezed evenly onto the real length.
+        by = real_seconds / last
+        for r in transcript + beats + on_screen:
+            r["start"], r["end"] = round(min(r["start"] * by, real_seconds), 2), round(min(r["end"] * by, real_seconds), 2)
+        notes.append(f"The model's times ran to {last:g} s on a Short of {real_seconds:g} s, so every time was squeezed evenly to fit.")
     return {
         "duration_seconds": said,
         "hook": " ".join(str(raw.get("hook") or "").split()),
         "transcript": transcript,
-        "beats": _timed(lists[1], ("purpose", "summary"), clock),
-        "on_screen": _timed(lists[2], ("what", "text"), clock),
+        "beats": beats,
+        "on_screen": on_screen,
         "creator_tics": [" ".join(str(x).split()) for x in (raw.get("creator_tics") or []) if isinstance(x, str) and x.strip()][:20],
     }, notes
 

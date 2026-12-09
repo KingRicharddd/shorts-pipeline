@@ -222,6 +222,16 @@ class AShortWithOwnFootage(FinalStages):
         _, d = self.run_job(percent=25)
         self.assertEqual(self.mine(d), list(range(len(d["shots"]))), "no trailer was found, so every shot shows own footage")
 
+    def test_a_short_nothing_is_found_for_shows_own_footage_of_another_game(self):
+        # Job 62, 2026-12-08: a Short about a company found nothing official and stopped. It is filled with gameplay.
+        shutil.rmtree(self.own_dir)
+        other = index(self.root / "index", self.rec, game="Zzyzx Racer", name="Zzyzx Racer Folder")
+        self.found = False
+        _, d = self.run_job(percent=25)
+        self.assertEqual(self.mine(d), list(range(len(d["shots"]))), "every shot shows own footage")
+        self.assertTrue(all(Path(s["file"]).parent == other / "clips" and not s["missing"] for s in d["shots"]))
+        self.assertIn("No official footage was found for this Short, so it shows your own footage of Zzyzx Racer instead", " ".join(h["text"] for h in d["history"]))
+
     def test_the_editor_swaps_a_shot_for_an_unused_stretch_and_offers_the_saved_ones(self):
         jid, d = self.run_job(percent=0)
         code, opts, _ = self.call("GET", f"/api/jobs/{jid}/shots/1/options")

@@ -1,7 +1,7 @@
 {
   "name": "shorts-pipeline",
   "productName": "Shorts Pipeline",
-  "version": "0.34.0",
+  "version": "0.34.1",
   "description": "Shorts Pipeline: a local engine and a board that turns trending stories into finished Shorts.",
   "author": "Shorts Pipeline",
   "private": true,

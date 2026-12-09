@@ -78,6 +78,20 @@ class ReadingTheReply(unittest.TestCase):
         no_beats["beats"] = []
         self.assertEqual(breakdown.problems(breakdown.parse(json.dumps(no_beats)), 60.0), ["The breakdown has no beats."])
 
+    def test_times_that_run_a_little_past_the_end_are_squeezed_to_fit_not_refused(self):
+        # Job 54, 2026-12-08: a 77 s Short whose lines the model timed to 88 s, the same in three replies of three.
+        raw = {"duration_seconds": 118, "hook": "a", "creator_tics": [],
+               "transcript": [{"start": 0, "end": 44, "text": "first half"}, {"start": 44, "end": 88, "text": "second half"}],
+               "beats": [{"start": 0, "end": 88, "purpose": "hook", "summary": "all of it"}],
+               "on_screen": [{"start": 83, "end": 88, "what": "gameplay", "text": ""}]}
+        b, notes = breakdown.read(json.dumps(raw), 77.0)
+        self.assertEqual(breakdown.problems(b, 77.0), [])
+        self.assertEqual([(r["start"], r["end"]) for r in b["transcript"]], [(0.0, 38.5), (38.5, 77.0)])
+        self.assertEqual((b["beats"][0]["end"], b["on_screen"][0]["end"], b["duration_seconds"]), (77.0, 77.0, 78.0))
+        self.assertIn("The model's times ran to 88 s on a Short of 77 s, so every time was squeezed evenly to fit.", notes)
+        far, _ = breakdown.read(json.dumps(dict(raw, transcript=[{"start": 0, "end": 110, "text": "far too long"}])), 77.0)
+        self.assertEqual(breakdown.problems(far, 77.0), ["The transcript runs to 110 s but the Short is only 77 s long."], "well past the end is still wrong")
+
     def test_source_view_groups_the_spoken_words_by_beat(self):
         view = breakdown.source_view(breakdown.parse(json.dumps(reply())))
         self.assertEqual(view, {"hook": "This game just got delayed again.",
