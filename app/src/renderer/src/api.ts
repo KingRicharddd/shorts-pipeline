@@ -53,6 +53,10 @@ export interface Job {
   views: number | null
   /** The topic the user researched to find this Short. Null when the channel scan found it. */
   topic: string | null
+  /** Made from an idea the user typed: it has no source Short, and its script is written from researched facts. */
+  idea: boolean
+  /** The video an idea was taken from, in words ("Video title · 2:10 to 4:35"). Null for a typed idea and for a job with a source Short. */
+  idea_from: string | null
   stage: number
   progress: number
   status: Status
@@ -155,6 +159,8 @@ export interface State {
   /** On: every script waits at Script for the user's OK. Off (the default): a picked Short goes straight through
    *  to Voice. Missing from an older engine, which always waits: read it with `approvesScripts`. */
   approve_scripts?: boolean
+  /** Pictures of the people and articles a Short talks about are added to it. Missing from an older engine. */
+  popups?: boolean
   /** The Higgsfield balance; null when it is not known, and always null while the local voice is chosen. */
   credits: number | null
   /** Higgsfield credits spent on voice today, and the most the app may spend in a day. */
@@ -485,6 +491,22 @@ export interface JobDetail {
   report?: string | null
   /** What the check of the current video found; null when it was never checked. Missing from an older engine. */
   qc?: QcResult | null
+  /** The pictures that pop up over the Short; null when none were ever looked for. Missing from an older engine. */
+  popups?: { items: Popup[]; notes: string[] } | null
+}
+/** One picture laid over the Short while its subject is talked about: a person's photo or an article's headline card. */
+export interface Popup {
+  kind: 'person' | 'article'
+  name: string
+  start: number
+  end: number
+  /** Where the picture or the article came from. */
+  url: string
+  /** Who the photo is by, when its licence asks for that to be said; else empty. */
+  credit: string
+  /** The person was cut out of their photo (true) or is shown in a card (false). */
+  cutout?: boolean
+  on: boolean
 }
 export type JobAction = 'pick' | 'skip' | 'approve' | 'retry' | 'remove' | 'rewrite' | 'regen_chunk' | 'remaster' | 'rerender' | 'kit' | 'restart' | 'restart_voice' | 'restart_edit' | 'close' | 'reopen'
 
@@ -528,6 +550,7 @@ export interface SettingsChange {
   own_dir?: string
   own_percent?: number | 'auto'
   approve_scripts?: boolean
+  popups?: boolean
   models?: Record<string, string>
   voice?: string
   clones_dir?: string
@@ -635,6 +658,12 @@ export const api = {
   settings: (s: SettingsChange) => call<State>('POST', '/api/settings', s),
   scanNow: () => call<State>('POST', '/api/scan'),
   research: (topic: string) => call<State>('POST', '/api/topics', { topic }),
+  /** A Short by its YouTube address becomes a job, queued for Breakdown at once. */
+  addLink: (url: string) => call<State>('POST', '/api/links', { url }),
+  /** An idea in the user's own words becomes a job with no source Short: it is researched and written from the facts found. */
+  addIdea: (text: string) => call<State>('POST', '/api/ideas', { text }),
+  /** A Short of the user's own: a link, an idea, or both (the idea is then the direction for that link). */
+  addOwn: (url: string, text: string) => call<State>('POST', '/api/own', { url, text }),
   addChannel: (handle: string, role: 'script' | 'footage') => call<State>('POST', '/api/channels', { handle, role }),
   setChannel: (id: number, enabled: boolean) => call<State>('POST', `/api/channels/${id}`, { enabled }),
   removeChannel: (id: number) => call<State>('DELETE', `/api/channels/${id}`),
@@ -651,6 +680,8 @@ export const api = {
     call<JobDetail>('POST', `/api/jobs/${id}/cover/${n}`, { lines, punch, style }),
   saveScript: (id: number, text: string) => call<JobDetail>('POST', `/api/jobs/${id}/script`, { text }),
   saveEdit: (id: number, plan: EditPlan) => call<JobDetail>('POST', `/api/jobs/${id}/edit`, plan),
+  /** Show or hide one pop-up picture, or look for them all again. Nothing is rendered: the next render shows it. */
+  setPopup: (id: number, body: { index: number; on: boolean } | { again: true }) => call<JobDetail>('POST', `/api/jobs/${id}/popups`, body),
   /** The editor's Voice tab: have one clip said again, with new words when `text` is given. Costs what a take costs. */
   revoice: (id: number, idx: number, text: string | null) => call<JobDetail>('POST', `/api/jobs/${id}/chunks/${idx}/voice`, text === null ? {} : { text }),
   shotOptions: (id: number, shot: number) => call<ShotOptions>('GET', `/api/jobs/${id}/shots/${shot}/options`),

@@ -12,7 +12,7 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 from unittest import mock
 
-from engine import openrouter, procs, scan, topics
+from engine import openrouter, procs, scan, tiktok, topics
 from engine.errors import ApiError
 from engine.scan import Short
 from engine.topics import Found, Row, Tools
@@ -646,6 +646,142 @@ class EngineSide(EngineCase):
         self.assertEqual((j["multiple"], j["views"], j["topic"]), (9.5, 9500, TOPIC))
 
 
+class APastedLink(EngineCase):
+    VID = "abcDEF12345"
+
+    def test_a_pasted_short_becomes_a_job_queued_for_breakdown(self):
+        f = Fakes([], {self.VID: detail(self.VID, views=4321, seconds=48, title="A Short I Found")})
+        e = self.engine(start=False, topic_tools=f.tools())
+        jid = e.add_link(f"  https://www.youtube.com/shorts/{self.VID}?feature=share ")
+        j = e.store.job(jid)
+        self.assertEqual((j["title"], j["channel"], j["stage"], j["status"], j["video_id"], j["views"], j["source_seconds"]),
+                         ("A Short I Found", "Big Channel", 1, "queued", self.VID, 4321, 48.0))
+        self.assertEqual(f.looked_up, [[self.VID]])
+        self.assertEqual(e.store.seen_ids([self.VID]), {self.VID})
+        brief = next(x for x in e.state()["jobs"] if x["id"] == jid)
+        self.assertIsNone(brief["multiple"])   # chosen by hand: never scored
+        with self.assertRaises(ApiError) as again:
+            e.add_link("https://youtu.be/" + self.VID)
+        self.assertEqual((again.exception.status, again.exception.message), (409, "That Short is already on the board."))
+
+    def test_a_link_and_an_idea_go_together_as_the_short_and_the_direction_for_it(self):
+        f = Fakes([], {self.VID: detail(self.VID, views=4321, seconds=48, title="A Short I Found")})
+        e = self.engine(start=False, topic_tools=f.tools())
+        jid = e.add_own(f"https://www.youtube.com/shorts/{self.VID}", "  Only the part about the refund.\n Keep it fair to the studio. ")
+        j = e.store.job(jid)
+        self.assertEqual((j["video_id"], j["stage"], j["status"], j["idea"]), (self.VID, 1, "queued", None), "the link is the source: it is remade, not researched as an idea")
+        self.assertEqual(j["brief"], {"notes": "Only the part about the refund. Keep it fair to the studio.", "links": []}, "the writer, shot planner and footage matcher are given it")
+        self.assertIn("Your direction: Only the part about the refund. Keep it fair to the studio.", [h["text"] for h in e.job_detail(jid)["history"]])
+        alone = e.add_own("", "Why the Helldivers 2 anti-cheat was swapped")
+        self.assertEqual((e.store.job(alone)["video_id"], bool(e.store.job(alone)["idea"])), (None, True), "an idea with no link is researched and written")
+        for url, text in (("", ""), (None, None), ("   ", "  ")):
+            with self.assertRaises(ApiError) as c:
+                e.add_own(url, text)
+            self.assertEqual((c.exception.status, c.exception.message), (400, "Paste a link, type an idea, or both."))
+
+    def test_what_cannot_be_added_is_refused_in_plain_words(self):
+        f = Fakes([], {"longVIDEO01": detail("longVIDEO01", seconds=3600)})
+        e = self.engine(start=False, topic_tools=f.tools())
+        for url, status, says in (("https://www.tiktok.com/@someone", 400, "not a video"), ("not a link", 400, "not a YouTube or TikTok video address"), (None, 400, "not a YouTube"),
+                                  ("https://www.youtube.com/watch?v=goneVIDEO01", 400, "would not show"), ("https://youtu.be/longVIDEO01", 400, "60 minutes long")):
+            with self.assertRaises(ApiError) as c:
+                e.add_link(url)
+            self.assertEqual(c.exception.status, status)
+            self.assertIn(says, c.exception.message)
+        self.assertEqual(e.state()["jobs"], [])
+
+
+class APastedTikTok(EngineCase):
+    """A TikTok link (owner, 2026-12-08): looked up, queued for Breakdown, and handed to the model as a file."""
+    NUM = "7700000000000000001"
+    VID = "tt" + NUM
+    LINK = f"https://www.tiktok.com/@someone/video/{NUM}?is_from_webapp=1&sender_device=pc"
+
+    def engine_with(self, d):
+        f = Fakes([], {})
+        tools = f.tools()
+        self.asked: list[str] = []
+
+        def look(where: str):
+            self.asked.append(where)
+            return d
+        tools.tiktok = look
+        return self.engine(start=False, topic_tools=tools)
+
+    @staticmethod
+    def found(**kw) -> dict:
+        return dict({"video_id": APastedTikTok.VID, "title": "Gaming news in one minute", "channel": "@someone", "views": 23200, "seconds": 65.0,
+                     "published": "2026-12-04T10:00:00+00:00", "picture": True}, **kw)
+
+    def test_addresses_are_read_and_rebuilt_never_passed_on_as_typed(self):
+        self.assertEqual(tiktok.parse(self.LINK), f"https://www.tiktok.com/@someone/video/{self.NUM}")
+        self.assertEqual(tiktok.parse(f"tiktok.com/embed/v2/{self.NUM}"), f"https://www.tiktok.com/@_/video/{self.NUM}")
+        self.assertEqual(tiktok.parse("https://vm.tiktok.com/ZMabc123X/ --exec x"), "https://vm.tiktok.com/ZMabc123X/")
+        self.assertEqual(tiktok.parse("https://www.tiktok.com/t/ZTabc123X"), "https://www.tiktok.com/t/ZTabc123X/")
+        for not_one in ("https://www.tiktok.com/@someone", "https://www.youtube.com/shorts/abcdefghijk", "", None, "tiktok.com/@a/video/12"):
+            self.assertIsNone(tiktok.parse(not_one))
+        self.assertTrue(tiktok.is_id(self.VID))
+        for not_id in ("abcdefghijk", "tt123", None, self.NUM):
+            self.assertFalse(tiktok.is_id(not_id))
+        self.assertEqual(tiktok.address(self.VID, "Some Display Name"), f"https://www.tiktok.com/@_/video/{self.NUM}")
+        self.assertEqual(tiktok.player(self.VID), f"https://www.tiktok.com/player/v1/{self.NUM}")
+        self.assertIsNone(tiktok.details("https://example.com/@a/video/" + self.NUM), "only a TikTok address is ever looked up")
+
+    def test_a_tiktok_becomes_a_job_queued_for_breakdown(self):
+        e = self.engine_with(self.found())
+        jid = e.add_link(self.LINK)
+        self.assertEqual(self.asked, [f"https://www.tiktok.com/@someone/video/{self.NUM}"])
+        j = e.store.job(jid)
+        self.assertEqual((j["video_id"], j["title"], j["channel"], j["stage"], j["status"], j["views"], j["source_seconds"]),
+                         (self.VID, "Gaming news in one minute", "@someone", 1, "queued", 23200, 65.0))
+        brief = next(x for x in e.state()["jobs"] if x["id"] == jid)
+        self.assertEqual((brief["url"], brief["multiple"], brief["idea"]), (f"https://www.tiktok.com/@someone/video/{self.NUM}", None, False))
+        self.assertEqual(e.source_video(jid), self.VID)
+        self.assertIn("Added from a TikTok link you pasted: 23,200 views", [h["text"] for h in e.job_detail(jid)["history"]])
+        with self.assertRaises(ApiError) as again:
+            e.add_link(f"https://www.tiktok.com/@_/video/{self.NUM}")
+        self.assertEqual((again.exception.status, again.exception.message), (409, "That TikTok is already on the board."))
+
+    def test_what_cannot_be_remade_is_refused_in_plain_words(self):
+        for d, says in ((None, "would not show"), (self.found(picture=False), "photo post"), (self.found(seconds=None), "photo post"),
+                        (self.found(seconds=600.0), "10 minutes long")):
+            e = self.engine_with(d)
+            with self.assertRaises(ApiError) as c:
+                e.add_link(self.LINK)
+            self.assertEqual(c.exception.status, 400)
+            self.assertIn(says, c.exception.message)
+            self.assertEqual(e.state()["jobs"], [])
+        e = self.engine_with(self.found())
+        with self.assertRaises(ApiError) as c:
+            e.add_link("https://www.tiktok.com/@someone")
+        self.assertIn("not a video", c.exception.message)
+        self.assertEqual(self.asked, [])
+
+    def test_the_breakdown_hands_the_model_the_file_and_the_clip_check_too(self):
+        from unittest import mock
+        from engine import breakdown
+        sent: list[tuple] = []
+
+        def ask_model(model, video_id, url=None):
+            sent.append(("model", video_id, url))
+            return {"text": "not json", "cost": 0.003, "tokens_in": 10, "tokens_out": 5}
+        with mock.patch.object(breakdown.tiktok, "for_model", lambda vid, folder, channel="": ("data:video/mp4;base64,AAAA", 65.2)), \
+                mock.patch.object(breakdown, "ask_model", ask_model), mock.patch.object(breakdown.openrouter, "key", lambda: "k"), \
+                mock.patch.object(breakdown, "video_seconds", lambda v: self.fail("a TikTok has no YouTube page")):
+            r = breakdown.run(self.VID, "m")
+        self.assertEqual(sent, [("model", self.VID, "data:video/mp4;base64,AAAA")])
+        self.assertEqual((r["real_seconds"], r["breakdown"], r["cost"]), (65.2, None, 0.003))
+        body = {}
+        with mock.patch.object(breakdown.openrouter, "chat", lambda b: body.update(b) or {}):
+            breakdown.ask_clips("m", self.VID, [{"start": 0, "end": 1, "text": "x"}], "data:video/mp4;base64,AAAA")
+        self.assertEqual(body["messages"][0]["content"][1]["video_url"]["url"], "data:video/mp4;base64,AAAA")
+        with mock.patch.object(breakdown.tiktok, "for_model", mock.Mock(side_effect=tiktok.TikTokError("The TikTok could not be downloaded.", retry=False))), \
+                mock.patch.object(breakdown.openrouter, "key", lambda: "k"):
+            with self.assertRaises(breakdown.BreakdownError) as c:
+                breakdown.run(self.VID, "m")
+        self.assertEqual((str(c.exception), c.exception.retry), ("The TikTok could not be downloaded.", False))
+
+
 class OverHttp(Harness):
     def setUp(self) -> None:
         super().setUp()
@@ -671,6 +807,6 @@ class OverHttp(Harness):
         wait_until(lambda: not self.eng.state()["research"]["busy"], msg="search finished")
         st = self.call("GET", "/api/state")[1]
         self.assertEqual((st["research"]["text"], st["running"]), (f"2 Shorts found for {TOPIC}", False))
-        self.assertEqual(set(st["jobs"][0]), {"id", "title", "channel", "multiple", "views", "topic", "stage", "progress", "status", "note", "url", "edit_state", "retry", "tries", "source_seconds", "manual", "under_floor", "qc", "made", "compare_missing", "published"})
+        self.assertEqual(set(st["jobs"][0]), {"id", "title", "channel", "multiple", "views", "topic", "stage", "progress", "status", "note", "url", "edit_state", "retry", "tries", "source_seconds", "manual", "under_floor", "qc", "made", "compare_missing", "published", "idea", "idea_from"})
         s, st, _ = self.call("POST", f"/api/jobs/{st['jobs'][0]['id']}/action", {"action": "pick"})
         self.assertEqual((s, st["jobs"][0]["status"], st["jobs"][0]["stage"], st["running"]), (200, "queued", 1, False))

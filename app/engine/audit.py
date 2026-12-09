@@ -178,7 +178,7 @@ def parse(text: str, count: int) -> tuple[list[str], list[str], dict[int, str]]:
         body = r if isinstance(r, str) else r.get("text") if isinstance(r, dict) else None
         if not isinstance(body, str) or not body.strip():
             raise bad
-        out.append(" ".join(body.split()))
+        out.append(rewrite.say_dates(" ".join(body.split())))
     flags = raw.get("flags") if isinstance(raw.get("flags"), list) else []
     kept: dict[int, str] = {}
     for k in raw.get("kept") if isinstance(raw.get("kept"), list) else []:
@@ -245,7 +245,7 @@ def run(b: dict[str, Any], r: dict[str, Any], model: str) -> dict[str, Any]:
             continue
         t = next(said)
         if t != i["text"]:
-            why = frozen(i["text"], t)
+            why = frozen(rewrite.say_dates(i["text"]), t)  # a date's ending is not a changed figure
             if why:
                 put_back.append(why)
                 t = i["text"]

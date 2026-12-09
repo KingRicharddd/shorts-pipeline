@@ -34,7 +34,10 @@ import json
 import re
 from typing import Any, Callable, Optional
 
-from . import openrouter, scan
+import tempfile
+from pathlib import Path
+
+from . import openrouter, scan, tiktok
 
 DEFAULT_MODEL = "google/gemini-3.1-flash-lite"
 # Who is speaking needs better ears than the breakdown does. Tested 2026-12-02 on a 179 s Short with one narrator:
@@ -120,15 +123,16 @@ def unavailable(video_id: str) -> str:
     return reason if m.group(1) == "ERROR" or re.search(r"private|unavailable|removed|terminated|deleted", reason, re.I) else ""
 
 
-def ask_model(model: str, video_id: str) -> dict[str, Any]:
-    """One request. Returns {"text", "cost", "tokens_in", "tokens_out"}. Raises BreakdownError in plain words."""
+def ask_model(model: str, video_id: str, url: Optional[str] = None) -> dict[str, Any]:
+    """One request. Returns {"text", "cost", "tokens_in", "tokens_out"}. Raises BreakdownError in plain words.
+    `url` is the video when it is not on YouTube: the file itself, as a data address (tiktok.for_model)."""
     return openrouter.chat({
         "model": model,
         "provider": {"only": ["google-ai-studio"]},  # the only route that accepts a YouTube link
         "temperature": 0.2,
         "messages": [{"role": "user", "content": [
             {"type": "text", "text": PROMPT},
-            {"type": "video_url", "video_url": {"url": "https://www.youtube.com/watch?v=" + video_id}},
+            {"type": "video_url", "video_url": {"url": url or "https://www.youtube.com/watch?v=" + video_id}},
         ]}],
     })
 
@@ -270,7 +274,7 @@ def clip_stretches(transcript: list[dict[str, Any]], on_screen: list[dict[str, A
     return clips, notes
 
 
-def ask_clips(model: str, video_id: str, transcript: list[dict[str, Any]]) -> dict[str, Any]:
+def ask_clips(model: str, video_id: str, transcript: list[dict[str, Any]], url: Optional[str] = None) -> dict[str, Any]:
     """One request: which of these lines are a played recording. Returns what openrouter.chat returns."""
     lines = "\n".join(f"{i}. [{r['start']:g}-{r['end']:g} s] {r['text']}" for i, r in enumerate(transcript, 1))
     return openrouter.chat({
@@ -279,7 +283,7 @@ def ask_clips(model: str, video_id: str, transcript: list[dict[str, Any]]) -> di
         "temperature": 0,
         "messages": [{"role": "user", "content": [
             {"type": "text", "text": CLIP_PROMPT + lines},
-            {"type": "video_url", "video_url": {"url": "https://www.youtube.com/watch?v=" + video_id}},
+            {"type": "video_url", "video_url": {"url": url or "https://www.youtube.com/watch?v=" + video_id}},
         ]}],
     })
 
@@ -487,6 +491,16 @@ def source_view(b: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     return {"hook": hook, "beats": groups[1:]}
 
 
+def of_idea(text: str, said: Optional[list[str]] = None) -> dict[str, Any]:
+    """The breakdown of a job made from an idea instead of a source Short (owner, 2026-12-08): nothing was said and
+    nothing was shown, so there is no transcript, and the idea stands where a reaction's news stands. The Script
+    stage then presents it from researched facts (`style` "present", see rewrite.plan). `said` is what the video an
+    idea was taken from states as fact (ideas.py): given to the writer beside the research, as facts, never as lines."""
+    return {"duration_seconds": 0.0, "hook": "", "transcript": [], "beats": [], "on_screen": [], "creator_tics": [], "clips": [],
+            "style": "present", "kind": "idea", "news": text, "idea": text, "said": [s for s in said or [] if isinstance(s, str) and s.strip()],
+            "real_seconds": None, "model": ""}
+
+
 Runner = Callable[[str, str], dict[str, Any]]
 
 
@@ -494,12 +508,24 @@ def run(video_id: str, model: str) -> dict[str, Any]:
     """One attempt: {"breakdown", "problems", "notes", "real_seconds", "cost", "tokens_in", "tokens_out", "model"}.
     `notes` says, in plain words, when the reply's times had to be read as minutes and seconds."""
     openrouter.key()  # fail before any lookups when there is no key
+    if tiktok.is_id(video_id):  # not on YouTube: the model is handed the file itself, fetched and made small here
+        with tempfile.TemporaryDirectory(prefix="shorts-tiktok-") as tmp:
+            try:
+                url, real = tiktok.for_model(video_id, Path(tmp))
+            except tiktok.TikTokError as e:
+                raise BreakdownError(str(e), retry=e.retry) from None
+        return _watch(video_id, model, real, url)
     real = video_seconds(video_id)
     if real is None:  # the page did not give a length: has the Short gone?
         gone = unavailable(video_id)
         if gone:
             raise BreakdownError(f"This Short can no longer be watched on YouTube ({gone.rstrip('.')}), so it cannot be broken down. Remove the job.", retry=False)
-    reply = ask_model(model, video_id)
+    return _watch(video_id, model, real, None)
+
+
+def _watch(video_id: str, model: str, real: Optional[float], url: Optional[str]) -> dict[str, Any]:
+    """The paid part of `run`. `url` None = the model watches the Short on YouTube."""
+    reply = ask_model(model, video_id, url) if url else ask_model(model, video_id)
     base = {"real_seconds": real, "model": model, "cost": reply["cost"], "tokens_in": reply["tokens_in"], "tokens_out": reply["tokens_out"]}
     try:
         b, notes = read(reply["text"], real)
@@ -507,17 +533,17 @@ def run(video_id: str, model: str) -> dict[str, Any]:
         return {"breakdown": None, "problems": [str(e)], "notes": [], **base}
     bad = problems(b, real)
     if not bad:  # whose voice each line is: asked only of a breakdown that will be kept
-        notes = notes + find_clips(b, CLIP_MODEL, video_id, base)
+        notes = notes + find_clips(b, CLIP_MODEL, video_id, base, url)
     return {"breakdown": b, "problems": bad, "notes": notes, **base}
 
 
-def find_clips(b: dict[str, Any], model: str, video_id: str, base: dict[str, Any]) -> list[str]:
+def find_clips(b: dict[str, Any], model: str, video_id: str, base: dict[str, Any], url: Optional[str] = None) -> list[str]:
     """Ask which lines are a played clip and mark them on `b` (two goes). The cost is added to `base`. This never
     fails a breakdown: when the answer cannot be had, every line stays the narrator's and the note says so."""
     why = ""
     for _attempt in (1, 2):
         try:
-            reply = ask_clips(model, video_id, b["transcript"])
+            reply = ask_clips(model, video_id, b["transcript"], url) if url else ask_clips(model, video_id, b["transcript"])
         except BreakdownError as e:
             why = str(e)
             if not e.retry:

@@ -51,6 +51,23 @@ class TheClose(unittest.TestCase):
         studio = rewrite.voice_problems(["The new league starts next week.", "The team hopes to see you there. Will you go?"], [])
         self.assertTrue(any("speaks for the studio" in x for x in studio), studio)
 
+class DatesAsTheyAreSaid(unittest.TestCase):
+    def test_the_day_of_a_date_gets_its_ending_and_no_other_number_does(self):
+        said = {"Out December 2 on PS5.": "Out December 2nd on PS5.", "December 2, 2026": "December 2nd, 2026", "May 26.": "May 26th.",
+                "Nov. 11 and Sept 23": "Nov. 11th and Sept 23rd", "March 1 or August 31": "March 1st or August 31st",
+                "June 12, then April 22": "June 12th, then April 22nd"}
+        for text, want in said.items():
+            self.assertEqual(rewrite.say_dates(text), want)
+        for same in ("December 2nd", "June 21st", "December 2027", "GTA 6 and Chapter 2", "State of Decay 2", "March 3.5 percent",
+                     "March 1,000 players", "you may 5 times", "December 2-4", "May 50%"):
+            self.assertEqual(rewrite.say_dates(same), same)
+
+    def test_a_script_from_the_model_has_its_dates_written_as_said(self):
+        items = rewrite.parse_items(json.dumps({"beats": ["It lands December 2 on PS5.", {"from": [2], "text": "GTA 6 slipped to May 26."}]}))
+        self.assertEqual([i["text"] for i in items], ["It lands December 2nd on PS5.", "GTA 6 slipped to May 26th."])
+        self.assertEqual(rewrite.parse_present(json.dumps({"beats": [{"text": "Out March 3."}]}), 1)[0]["text"], "Out March 3rd.")
+
+
 class DraftChecks(unittest.TestCase):
     def test_the_match_gauge_agrees_with_the_editor(self):
         self.assertEqual(rewrite.match_percent("the cat sat", "The CAT stood!"), 67)

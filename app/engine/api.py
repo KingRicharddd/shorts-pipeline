@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Callable, Optional
 from urllib.parse import parse_qs, urlsplit
 
-from . import __version__, sfx
+from . import __version__, sfx, tiktok
 from .errors import ApiError, EngineStopping
 from .scheduler import Engine
 
@@ -70,6 +70,9 @@ SOURCE_PAGE = """<!doctype html>
  allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></body></html>
 """
 
+# The same for a job whose source is a TikTok: TikTok's own player.
+TIKTOK_PAGE = SOURCE_PAGE.replace("https://www.youtube-nocookie.com/embed/%s?rel=0&amp;playsinline=1", "%s").replace("on YouTube", "on TikTok")
+
 
 def hide_token(text: str) -> str:
     """Media links and the live feed carry the token in their address; it must never reach the log."""
@@ -85,6 +88,9 @@ ROUTES: list[Route] = [
     ("POST", re.compile(r"/api/settings"), "r_settings"),
     ("POST", re.compile(r"/api/scan"), "r_scan"),
     ("POST", re.compile(r"/api/topics"), "r_topics"),
+    ("POST", re.compile(r"/api/own"), "r_own_add"),
+    ("POST", re.compile(r"/api/links"), "r_link_add"),
+    ("POST", re.compile(r"/api/ideas"), "r_idea_add"),
     ("POST", re.compile(r"/api/channels"), "r_channel_add"),
     ("POST", re.compile(r"/api/channels/(\d+)"), "r_channel_set"),
     ("DELETE", re.compile(r"/api/channels/(\d+)"), "r_channel_delete"),
@@ -102,6 +108,7 @@ ROUTES: list[Route] = [
     ("GET", re.compile(r"/api/jobs/(\d+)/video"), "r_job_video"),
     ("GET", re.compile(r"/api/jobs/(\d+)/source"), "r_job_source"),
     ("POST", re.compile(r"/api/jobs/(\d+)/edit"), "r_job_edit"),
+    ("POST", re.compile(r"/api/jobs/(\d+)/popups"), "r_job_popups"),
     ("GET", re.compile(r"/api/jobs/(\d+)/plate"), "r_job_plate"),
     ("GET", re.compile(r"/api/jobs/(\d+)/cover/(\d+)"), "r_job_cover"),
     ("POST", re.compile(r"/api/jobs/(\d+)/cover/(\d+)"), "r_job_cover_words"),
@@ -253,7 +260,7 @@ class ApiHandler(BaseHTTPRequestHandler):
         body = self._read_json()
         folders = ("library_dir", "finished_dir", "sounds_dir", "music_dir", "reports_dir", "own_dir")
         voices = ("voice", "clones_dir", "qwen_python", "whisper_python", "higgsfield_voice_id", "elevenlabs_voice_id", "elevenlabs_model")
-        if not {"parallel", "models", "credit_cap", "beat_pause", "approve_scripts", "own_percent", *folders, *voices} & set(body):
+        if not {"parallel", "models", "credit_cap", "beat_pause", "approve_scripts", "popups", "own_percent", *folders, *voices} & set(body):
             raise ApiError(400, "Send parallel, models, credit_cap, beat_pause, approve_scripts, library_dir, finished_dir, sounds_dir, music_dir, reports_dir, "
                                 "voice, clones_dir, qwen_python, whisper_python, higgsfield_voice_id, elevenlabs_voice_id, elevenlabs_model, own_dir or own_percent.")
         if set(voices) & set(body):
@@ -264,6 +271,8 @@ class ApiHandler(BaseHTTPRequestHandler):
             self.engine.set_own_percent(body["own_percent"])
         if "approve_scripts" in body:
             self.engine.set_approve_scripts(body["approve_scripts"])
+        if "popups" in body:
+            self.engine.set_popups(body["popups"])
         if "beat_pause" in body:
             self.engine.set_beat_pause(body["beat_pause"])
         if "credit_cap" in body:
@@ -281,6 +290,19 @@ class ApiHandler(BaseHTTPRequestHandler):
 
     def r_topics(self) -> None:
         self.engine.research_topic(self._read_json().get("topic"))
+        self._state()
+
+    def r_own_add(self) -> None:
+        body = self._read_json()
+        self.engine.add_own(body.get("url"), body.get("text"))
+        self._state()
+
+    def r_link_add(self) -> None:
+        self.engine.add_link(self._read_json().get("url"))
+        self._state()
+
+    def r_idea_add(self) -> None:
+        self.engine.add_idea(self._read_json().get("text"))
         self._state()
 
     def r_channel_add(self) -> None:
@@ -347,13 +369,15 @@ class ApiHandler(BaseHTTPRequestHandler):
         """A bare page holding YouTube's own player for the job's source Short. The app shows it in a frame: YouTube
         refuses to play for a page opened from a file (the installed app), and plays for one served from here. Only
         this address's origin is handed to YouTube as the referrer, never the token in it."""
-        body = (SOURCE_PAGE % self.engine.source_video(job_id)).encode("utf-8")
+        vid = self.engine.source_video(job_id)
+        on_tiktok = tiktok.is_id(vid)
+        body = (TIKTOK_PAGE % tiktok.player(vid) if on_tiktok else SOURCE_PAGE % vid).encode("utf-8")
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
-        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-src https://www.youtube-nocookie.com")
+        self.send_header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; frame-src " + ("https://www.tiktok.com" if on_tiktok else "https://www.youtube-nocookie.com"))
         self.send_header("Connection", "close")
         self.end_headers()
         self.wfile.write(body)
@@ -362,6 +386,9 @@ class ApiHandler(BaseHTTPRequestHandler):
         """One value from the address after the question mark, or None when it is not there."""
         got = self.query.get(name)
         return got[0] if got else None
+
+    def r_job_popups(self, job_id: int) -> None:
+        self._send_json(200, self.engine.set_popup(job_id, self._read_json()))
 
     def r_job_edit(self, job_id: int) -> None:
         self._send_json(200, self.engine.save_edit(job_id, self._read_json()))

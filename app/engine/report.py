@@ -235,7 +235,7 @@ def _inputs(d: dict[str, Any]) -> list[str]:
     j, key, out = d["job"], d["stage_key"], []
     b = j.get("breakdown") or {}
     if key == "breakdown":
-        out.append(f"- The Short: {d['url'] or '(no source Short on this job)'} (YouTube id `{j.get('video_id')}`).\n"
+        out.append(f"- The Short: {d['url'] or '(no source Short on this job)'} (source id `{j.get('video_id')}`).\n"
                    f"- Model: `{d['settings']['models'].get('breakdown')}`. The request is `breakdown.PROMPT` plus the Short's link; it is quoted under each try.\n"
                    "- The Short's real length is read from its YouTube page (`breakdown.video_seconds`) and is what the checks compare against; each try notes the figure it got.\n"
                    "- Three figures to hold side by side in each raw reply: `duration_seconds`, the last `end` in `transcript`, and the real length (\"Checks on reply\" under each try gives all three as the engine read them). "

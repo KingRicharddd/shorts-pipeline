@@ -34,6 +34,7 @@ import math
 import os
 import re
 import shutil
+from dataclasses import replace
 import threading
 import time
 import traceback
@@ -43,7 +44,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterator, Optional
 
-from . import __version__, assemble, breakdown, chgames, clips, edit, footage, games, house, links, localvoice, research as research_mod, master, match, own, places, procs, publish, qc, report, retime, rewrite, scan, seed, sfx, shots, topics, trace, voice
+from . import __version__, assemble, breakdown, chgames, clips, edit, footage, games, house, ideas, links, localvoice, popups, tiktok, research as research_mod, master, match, own, places, procs, publish, qc, report, retime, rewrite, scan, seed, sfx, shots, topics, trace, voice
 from .errors import ApiError, EngineStopping, Failure, JobCancelled, StageFailed
 from .samples import REWRITES, SOURCE_BEATS, SOURCE_HOOK
 from .stages import STAGES, JobInfo, Stage
@@ -170,6 +171,41 @@ def _folder_trouble(e: BaseException) -> bool:
             and (isinstance(e, (FileNotFoundError, PermissionError, NotADirectoryError)) or e.errno in (errno.ENOSPC, errno.EROFS, errno.EACCES, errno.ENOENT)))
 
 
+IDEA_MIN, IDEA_MAX = 12, 1500   # characters an idea may have: enough to name a subject, short enough to be a direction and not a script
+IDEA_CHANNEL = "Your idea"
+
+
+def idea_text(value: Any) -> str:
+    """The idea on a job row ({"text"}), whatever state the row is in; "" when the job has a source Short."""
+    return value["text"] if isinstance(value, dict) and isinstance(value.get("text"), str) else ""
+
+
+def idea_title(text: str) -> str:
+    """A card title for an idea: its first sentence or line, cut at a word when it runs long."""
+    first = re.split(r"(?<=[.!?])\s|\n", text.strip(), maxsplit=1)[0].strip().rstrip(".")
+    if len(first) > 90:
+        first = first[:90].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+    return first or "Your idea"
+
+
+def idea_video(value: Any) -> Optional[dict[str, Any]]:
+    """The video an idea was taken from ({"video", "title", "start", "end"}), or None for an idea the user typed."""
+    if not isinstance(value, dict) or not isinstance(value.get("video"), str) or not re.fullmatch(r"[A-Za-z0-9_-]{11}", value["video"]):
+        return None
+    num = lambda v: float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else 0.0  # noqa: E731
+    return {"video": value["video"], "title": str(value.get("video_title") or ""), "start": num(value.get("start")), "end": num(value.get("end"))}
+
+
+def source_url(j: dict[str, Any]) -> Optional[str]:
+    """Where a job's source can be watched: its Short, or the video its idea was taken from at the place it starts."""
+    if tiktok.is_id(j.get("video_id")):
+        return tiktok.address(j["video_id"], j.get("channel") or "")
+    if j.get("video_id"):
+        return f"https://www.youtube.com/shorts/{j['video_id']}"
+    v = idea_video(j.get("idea"))
+    return f"https://www.youtube.com/watch?v={v['video']}&t={int(v['start'])}s" if v else None
+
+
 def public_job(j: dict[str, Any]) -> dict[str, Any]:
     return {
         "id": j["id"], "title": j["title"], "channel": j["channel"],
@@ -177,8 +213,11 @@ def public_job(j: dict[str, Any]) -> dict[str, Any]:
         # interface then shows the views instead. A multiple is never made up.
         "multiple": None if j.get("no_median") else j["multiple"],
         "views": j.get("views"), "topic": j.get("topic"),  # the topic the user researched; None for a scan find
+        "idea": bool(idea_text(j.get("idea"))),  # made from an idea, typed or taken from a longer video: there is no source Short
+        # The video an idea was taken from, in words for the card ("Video title · 2:10 to 4:35"); None for a typed idea or a job with a source Short.
+        "idea_from": (lambda v: f"{v['title'] or 'a video'} · {ideas.clock(v['start'])} to {ideas.clock(v['end'])}" if v else None)(idea_video(j.get("idea"))),
         "stage": j["stage"], "progress": round(float(j["progress"]), 1), "status": j["status"], "note": j["note"],
-        "url": f"https://www.youtube.com/shorts/{j['video_id']}" if j.get("video_id") else None,  # the source Short, when the scan found it
+        "url": source_url(j),  # the source Short, or the video an idea was taken from; None when there is neither
         "source_seconds": j.get("source_seconds"),  # how long the source Short is; None when not known
         "published": j.get("published") or None,  # when the source Short was posted (ISO 8601, as YouTube gives it)
         # When the job's current video was rendered (ms since 1970), for the date on its card and the newest-first
@@ -317,6 +356,17 @@ class JobData:
         with self.e.cond:
             return self._job().get("video_id")
 
+    def idea(self) -> str:
+        """The idea this job is made from, in the user's own words; "" for a job that has a source Short."""
+        with self.e.cond:
+            return idea_text(self._job().get("idea"))
+
+    def idea_said(self) -> list[str]:
+        """What the video this job's idea was taken from states as fact; [] for an idea the user typed."""
+        with self.e.cond:
+            rec = self._job().get("idea")
+        return [x for x in (rec.get("said") if isinstance(rec, dict) and isinstance(rec.get("said"), list) else []) if isinstance(x, str)]
+
     def breakdown(self) -> Optional[dict[str, Any]]:
         with self.e.cond:
             return self._job()["breakdown"]
@@ -407,6 +457,12 @@ class JobData:
         with self.e.cond:
             self._job()
         return self.e.check_render(self.id, done, repair=repair)
+
+    def popups(self) -> Optional[dict[str, Any]]:
+        """Plan this job's pop-up pictures if that has not been done (Engine.plan_popups). Never fails the job."""
+        with self.e.cond:
+            self._job()
+        return self.e.plan_popups(self.id)
 
     def render(self) -> dict[str, Any]:
         """Render this job's Short with its saved edit. Raises assemble.AssembleError in plain words."""
@@ -587,9 +643,11 @@ class Engine:
         self._countdown: tuple[int, ...] = ()               # the seconds last shown on the jobs waiting to retry
         self._log = report.log_ring()                       # the engine's last log lines, for problem reports
         self.qc_tools = qc.Tools()                          # what the check of a rendered video sees and asks with; tests put their own here
+        self.popup_tools = popups.Tools()                   # what the pop-up pictures ask and fetch with; tests put their own here
 
         self._recover()
         # Off (the default): a picked Short runs from Script straight into Voice. On: it waits at Script for the user's OK.
+        self.popups_on = self.store.get_setting("popups") != "0"   # pictures of the people and articles a Short talks about (popups.py)
         chosen = self.store.get_setting("approve_scripts")
         self.approve_scripts = chosen == "1"
         if chosen is None:  # a database from before the setting existed: its jobs waiting at Script are not left behind a gate that is now off
@@ -1345,7 +1403,9 @@ class Engine:
                     why = str(e)
                     credits += e.credits
             shutil.rmtree(folder / "work", ignore_errors=True)
-            kit = {"titles": got["titles"], "description": got["description"], "hashtags": got["hashtags"], "covers": covers, "credits": 0.0 if dollars else round(credits, 3),
+            with self.cond:
+                photos = popups.credit_lines((self.store.job(job_id) or {}).get("popups"))   # a photo whose licence asks for its maker to be named
+            kit = {"titles": got["titles"], "description": " ".join([got["description"], *photos]).strip(), "hashtags": got["hashtags"], "covers": covers, "credits": 0.0 if dollars else round(credits, 3),
                    "cover_cost": round(credits, 4) if dollars else 0.0, "service": str(getattr(plates, "name", "Higgsfield")),
                    "made": time.time_ns() // 1_000_000, "error": why if not covers else "", "cost": float(got.get("cost") or 0.0) + (credits if dollars else 0.0), "saved": "", "direction": direction}
         except (publish.openrouter.ModelError, ApiError, OSError, KeyError, IndexError) as e:
@@ -1478,12 +1538,12 @@ class Engine:
         return Path(p) if inside and os.path.isfile(p) else None
 
     def source_video(self, job_id: int) -> str:
-        """The YouTube id of the Short this job was found from, for the player inside the app."""
+        """The id of the Short this job was found from, for the player inside the app: a YouTube id, or a TikTok's ("tt" and its number)."""
         with self.cond:
             j = self._require_job(job_id)
-        vid = j.get("video_id") or ""
-        if not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", vid):
-            raise ApiError(404, "That job has no source Short on YouTube.")
+        vid = j.get("video_id") or (idea_video(j.get("idea")) or {}).get("video") or ""
+        if not tiktok.is_id(vid) and not re.fullmatch(r"[A-Za-z0-9_-]{6,20}", vid):
+            raise ApiError(404, "That job has no source Short to play.")
         return vid
 
     def job_video(self, job_id: int) -> Path:
@@ -1776,12 +1836,12 @@ class Engine:
         chunks = self.store.chunks(job_id)
         return {
             "written": time.strftime("%Y-%m-%d %H:%M:%S"), "job": j, "stage_key": st.key, "stage_name": st.name,
-            "url": f"https://www.youtube.com/shorts/{j['video_id']}" if j.get("video_id") else None,
+            "url": source_url(j),
             "failures": self.store.failures(job_id, st.id), "history": self.store.history(job_id),
             "chunks": chunks, "chunk_files": {c["index"]: self.store.chunk_file(job_id, c["index"]) for c in chunks},
             "voice_label": self.voice_service.label, "max_tries": self.max_tries, "waits": list(self.retry_waits),
             "data_dir": str(self.data_dir), "log": self._log.about(job_id),
-            "settings": {"running": self.running, "parallel": self.parallel, "approve_scripts": self.approve_scripts, "models": dict(self.models),
+            "settings": {"running": self.running, "parallel": self.parallel, "approve_scripts": self.approve_scripts, "popups": self.popups_on, "models": dict(self.models),
                          "credit_cap": self.credit_cap, "spent_today": round(self._spent_today_locked(), 3), "credits": self.credits,
                          "beat_pause": self.beat_pause, "voice": self.voice, "clones_dir": str(self.clones_dir or ""),
                          "qwen_python": str(self.qwen_python or ""), "whisper_python": str(self.whisper_python or ""),
@@ -1817,6 +1877,97 @@ class Engine:
             if j is not None and j["script"].strip():
                 self.store.add_history(job_id, "Script approval is off, so this job carries on by itself")
                 self._arrive(job_id, SCRIPT_STAGE + 1)
+
+    def set_popups(self, on: Any) -> None:
+        """Turn the pop-up pictures on or off for Shorts rendered from now on. A Short already planned keeps its own."""
+        if not isinstance(on, bool):
+            raise ApiError(400, "popups must be true or false.")
+        with self.cond:
+            self.store.set_setting("popups", "1" if on else "0")
+            self.popups_on = on
+            self._changed()
+
+    def _popup_cutout(self, photo: Path, dest: Path) -> float:
+        """A person's photo with its background cut away (Higgsfield, 1 credit), counted with the day's cover spend.
+        0 and no file when this PC has no Higgsfield or the cutout could not be made: the photo is then shown in a card."""
+        plates = self._cover_plates()
+        if getattr(plates, "dollars", False):
+            return 0.0
+        return publish.buy_cutout(plates, photo, dest, self._reserve_cover)
+
+    def plan_popups(self, job_id: int, again: bool = False) -> Optional[dict[str, Any]]:
+        """Plan and draw a job's pop-up pictures, once (`again`: once more). Returns what was stored, or None when
+        there was nothing to do (switched off, already planned, a sample job). Slow and paid (about a tenth of a
+        cent, and a credit for each person cut out), so never called with the lock held. Nothing here fails the
+        job: trouble is stored as a note and the Short renders without pictures."""
+        tools = self.popup_tools
+        with self.cond:
+            j = self.store.job(job_id)
+            if j is None:
+                raise JobCancelled()
+            rows = self.store.chunks(job_id)
+            on, model = self.popups_on, self.models["script"]
+        m = j["master"] or {}
+        if tools.off or not on or (j.get("popups") is not None and not again) or not j["shots"] or not j["breakdown"] or not m.get("file") or not m.get("chunks"):
+            return None
+        texts = [c["text"] for c in rows]
+        spans = m["chunks"]
+        seconds = float(j["shots"][-1]["end"])
+        folder = self.data_dir / "video" / f"job{job_id}" / "popups"
+        shutil.rmtree(folder, ignore_errors=True)
+        if tools.cutout is None:
+            tools = replace(tools, cutout=self._popup_cutout)
+        try:
+            with self._procs.owner(job_id):
+                words = assemble.word_times(spans, texts, assemble.envelope(self.data_dir / m["file"], seconds=seconds + 1.0))
+                clips_at = [(float(s["start"]), float(s["end"])) for c, s in zip(rows, spans) if c.get("clip")]   # a played clip fills the screen
+                script = " ".join(c["text"] for c in rows if not c.get("clip"))
+                got = popups.build(script, j.get("research"), words, seconds, folder, sfx.assets("fonts"), model, tools, blocked=clips_at)
+        except (EngineStopping, JobCancelled):
+            raise
+        except Exception as e:  # noqa: BLE001  a Short is never held up for its pictures
+            log.warning("job %s: its pop-up pictures could not be planned: %s", job_id, e)
+            got = {"items": [], "cost": 0.0, "credits": 0.0, "notes": [f"The pictures could not be planned: {str(e)[:200]}"]}
+        shutil.rmtree(folder / "work", ignore_errors=True)
+        with self.cond:
+            now = self.store.job(job_id)
+            if now is None:
+                raise JobCancelled()
+            with self.store.tx():
+                self.store.update_job(job_id, popups=got, cost=round(float(now.get("cost") or 0.0) + float(got["cost"]), 6))
+                n = len(got["items"])
+                self.store.add_history(job_id, (f"{n} pop-up picture{'' if n == 1 else 's'} placed: " + ", ".join(f"{i['name'][:40]} at {i['start']:.0f} s" for i in got["items"])) if n
+                                       else "No pop-up pictures for this Short" + (f" ({got['notes'][0]})" if got["notes"] else ""))
+                for note in got["notes"] if n else []:
+                    self.store.add_history(job_id, "Pop-up pictures: " + note)
+            self._changed()
+        return got
+
+    def set_popup(self, job_id: int, body: Any) -> dict[str, Any]:
+        """Switch one pop-up picture on or off ({"index", "on"}), or look for them all again ({"again": true}).
+        Nothing is rendered: the next render shows it."""
+        if not isinstance(body, dict):
+            raise ApiError(400, "Send index and on, or again.")
+        if body.get("again") is True:
+            with self.cond:
+                self._editable(job_id)
+            self.plan_popups(job_id, again=True)
+        else:
+            i, on = body.get("index"), body.get("on")
+            if isinstance(i, bool) or not isinstance(i, int) or not isinstance(on, bool):
+                raise ApiError(400, "Send index and on, or again.")
+            with self.cond:
+                j = self._editable(job_id)
+                got = j.get("popups") or {}
+                if not 0 <= i < len(got.get("items") or []):
+                    raise ApiError(404, "That Short has no such pop-up picture.")
+                got["items"][i]["on"] = on
+                with self.store.tx():
+                    self.store.update_job(job_id, popups=got)
+                    self.store.add_history(job_id, f"Pop-up picture {'shown' if on else 'hidden'}: {got['items'][i]['name'][:60]}")
+                self._changed()
+        with self.cond:
+            return self._detail_locked(self._require_job(job_id))
 
     def set_approve_scripts(self, on: Any) -> None:
         """Turn the stop at Script on or off. Off: jobs waiting there move on now, and later ones never stop.
@@ -2001,7 +2152,7 @@ class Engine:
             "model_choices": {k: [{"id": i, "name": n, "note": note, "recommended": i == DEFAULT_MODELS[k]} for i, n, note in v]
                               for k, v in MODEL_CHOICES.items()},
             "stages": [dict(s.public(), gate=self._gated(s), lane=self._lane(s),
-                            hint="Chunks through the local clone" if s.id == VOICE_STAGE and local else s.hint) for s in self.stages], "channels": channels, "approve_scripts": self.approve_scripts,
+                            hint="Chunks through the local clone" if s.id == VOICE_STAGE and local else s.hint) for s in self.stages], "channels": channels, "approve_scripts": self.approve_scripts, "popups": self.popups_on,
             "jobs": [dict(self._public(j), edit_state=self._edit_state_brief(j)) for j in jobs], "today": {"finished": len(self._finished_today()), "goal": DAILY_GOAL}, "credits": self.credits, "alerts": alerts,
             # The approved Shorts closed since the app started, the most recently closed first: what Undo brings back.
             "closed": [{"id": c["id"], "title": c["title"]} for c in self.store.closed_jobs()],
@@ -2043,12 +2194,16 @@ class Engine:
             # The problem report written when the job got stuck (report.py); None while it is not stuck.
             "report": (self._tries(j).get("report") or None) if j["status"] == "stuck" else None,
             # The real breakdown when there is one; sample text for jobs that have no source Short.
-            "source": breakdown.source_view(j["breakdown"]) or {"hook": SOURCE_HOOK, "beats": list(SOURCE_BEATS)},
+            # For a job made from an idea, the idea itself stands where the source would.
+            "source": breakdown.source_view(j["breakdown"]) or ({"hook": idea_text(j.get("idea")), "beats": []} if idea_text(j.get("idea")) else {"hook": SOURCE_HOOK, "beats": list(SOURCE_BEATS)}),
             "tics": list((j["breakdown"] or {}).get("creator_tics") or []),
             # Which game the Short is mainly about and what the others are named for, in one sentence ("" = not worked out).
             "games": games.line((j["breakdown"] or {}).get("games")),
             # Titles, description, hashtags and covers for posting (publish.py); None before there is a video.
             "publish": self._kit_view(j),
+            # The pictures that pop up over the Short: None = never planned. `credit` is who a photo is by (its licence asks for it to be said).
+            "popups": {"items": [{k: p.get(k) for k in ("kind", "name", "start", "end", "url", "credit", "cutout")} | {"on": p.get("on", True)} for p in j["popups"].get("items") or []],
+                       "notes": list(j["popups"].get("notes") or [])} if j.get("popups") else None,
             "cost": round(float(j.get("cost") or 0.0), 4),
             "credits": round(float(j.get("credits") or 0.0), 3),
             "voice": self._voice_line(j) if j["breakdown"] else "Pretend voice (sample job)",
@@ -2369,6 +2524,207 @@ class Engine:
             self._changed()
             return jid
 
+    def add_own(self, url: Any, text: Any) -> Optional[int]:
+        """The one box for a Short of the user's own choosing: a link, an idea, or both at once. A link alone is
+        remade (add_link); an idea alone is researched and written (add_idea); with both, the link is the source and
+        the text is the user's direction for it: what to focus on, the angle to take."""
+        u = url.strip() if isinstance(url, str) else ""
+        t = text.strip() if isinstance(text, str) else ""
+        if u:
+            return self.add_link(u, t)
+        if t:
+            return self.add_idea(t)
+        raise ApiError(400, "Paste a link, type an idea, or both.")
+
+    def add_link(self, url: Any, notes: Any = "") -> Optional[int]:
+        """A Short the user pasted the address of becomes a job and is queued for Breakdown at once: it was chosen by
+        hand, so it is not scored, and it may be one the scan passed over or offered before. Free (one yt-dlp lookup,
+        done with the lock released). YouTube or TikTok (`_add_tiktok`; a TikTok is downloaded at Breakdown, see tiktok.py).
+        A longer video, up to ideas.LONGEST_SECONDS, is not remade: it is watched for ideas on a side thread (one paid
+        request, `_ideas_run`), each idea becomes a candidate to pick, and None is returned at once."""
+        text = url.strip() if isinstance(url, str) else ""
+        # The user's direction for this link, when they typed one beside it. On a Short or a TikTok it is kept as the
+        # job's notes (links.py), which the script writer, the shot planner and the footage matcher are given. On a
+        # longer video it also decides which ideas are offered.
+        asked = " ".join(notes.split())[:links.MOST_NOTES] if isinstance(notes, str) else ""
+        where = tiktok.parse(text)
+        if where:
+            return self._add_tiktok(where, asked)
+        if "tiktok.com" in text.lower():
+            raise ApiError(400, "That TikTok address is not a video. Paste the link of one TikTok, such as tiktok.com/@name/video/...")
+        vid = links.video_id(text)
+        if not vid:
+            raise ApiError(400, "That is not a YouTube or TikTok video address. Paste the link of a Short, such as youtube.com/shorts/... or tiktok.com/@name/video/...")
+
+        def on_board() -> None:
+            if any(j.get("video_id") == vid for j in self.store.jobs_brief()):
+                raise ApiError(409, "That Short is already on the board.")
+        with self.cond:
+            if self._stopping:
+                raise EngineStopping()
+            on_board()
+        try:
+            d = self.topic_tools.details([vid]).get(vid)
+        except topics.TopicError as e:
+            raise ApiError(502, str(e)) from None
+        if not d:
+            raise ApiError(400, "YouTube would not show that video. It may be private, removed or age-restricted.")
+        row = topics.read_row(topics.Found(vid, "", 0), d, datetime.now(timezone.utc))
+        if row.seconds is None or row.seconds > ideas.LONGEST_SECONDS:
+            length = "of unknown length" if row.seconds is None else f"{row.seconds / 60:.0f} minutes long"
+            raise ApiError(400, f"That video is {length}. A Short is remade, and a longer video is watched for ideas only up to {ideas.LONGEST_SECONDS // 60} minutes.")
+        if row.seconds > topics.MAX_SHORT_SECONDS:
+            name = row.title or "that video"
+            with self.cond:
+                if self._stopping:
+                    raise EngineStopping()
+                if self._research["busy"]:
+                    raise ApiError(409, f"Still busy: {self._research['text']}. Wait for it to finish, then try again.")
+                self._research = {"busy": True, "topic": name, "text": f"Watching \"{name}\" for ideas" + (" that fit your direction" if asked else ""), "ok": None, "cost": 0.0, "failed": False}
+                self._threads = [t for t in self._threads if t.is_alive()]
+                t = threading.Thread(target=self._ideas_run, args=(vid, row, ideas.MODEL, asked), name="ideas", daemon=True)
+                self._threads.append(t)
+                t.start()
+                self._changed()
+            return None
+        with self.cond:
+            on_board()
+            with self.store.tx():
+                jid = self.store.create_job(row.title or "Untitled Short", row.channel or "Unknown channel", 0.0, stage=1, status="queued",
+                                            video_id=vid, published=row.published, views=row.views or None, no_median=True)
+                self.store.update_job(jid, source_seconds=float(row.seconds))
+                self.store.mark_seen(vid)
+                self.store.add_history(jid, "Added from a link you pasted" + (f": {row.views:,} views" if row.views else ""))
+                self.store.add_history(jid, f"https://www.youtube.com/shorts/{vid}")
+                self._direct(jid, asked)
+            self._changed()
+        log.info("link: %s added as job %d", vid, jid)
+        return jid
+
+    def _direct(self, jid: int, asked: str) -> None:
+        """Keep the direction the user typed beside a link as the new job's notes. Call inside a transaction."""
+        if asked:
+            self.store.update_job(jid, brief={"notes": asked, "links": []})
+            self.store.add_history(jid, f"Your direction: {asked}")
+
+    def _add_tiktok(self, where: str, asked: str = "") -> int:
+        """A pasted TikTok becomes a job queued for Breakdown. `where` is a fixed address from tiktok.parse."""
+        with self.cond:
+            if self._stopping:
+                raise EngineStopping()
+        try:
+            d = self.topic_tools.tiktok(where)
+        except tiktok.TikTokError as e:
+            raise ApiError(502, str(e)) from None
+        if not d:
+            raise ApiError(400, "TikTok would not show that video. It may be private, removed, or not open to this country.")
+        if not d["picture"] or not d["seconds"]:
+            raise ApiError(400, "That TikTok is a photo post, not a video, so there is nothing to remake.")
+        if d["seconds"] > tiktok.MAX_SECONDS:
+            raise ApiError(400, f"That TikTok is {d['seconds'] / 60:.0f} minutes long. Only one up to {tiktok.MAX_SECONDS:.0f} s can be remade. Ideas from a longer video work with YouTube links only.")
+        vid = d["video_id"]
+        with self.cond:
+            if any(j.get("video_id") == vid for j in self.store.jobs_brief()):
+                raise ApiError(409, "That TikTok is already on the board.")
+            with self.store.tx():
+                jid = self.store.create_job(d["title"], d["channel"] or "Unknown creator", 0.0, stage=1, status="queued",
+                                            video_id=vid, published=d["published"], views=d["views"] or None, no_median=True)
+                self.store.update_job(jid, source_seconds=float(d["seconds"]))
+                self.store.mark_seen(vid)
+                self.store.add_history(jid, "Added from a TikTok link you pasted" + (f": {d['views']:,} views" if d["views"] else ""))
+                self.store.add_history(jid, tiktok.address(vid, d["channel"]))
+                self._direct(jid, asked)
+            log.info("tiktok: %s added as job %d (%.0f s)", vid, jid, d["seconds"])
+            self._changed()
+            return jid
+
+    def _ideas_run(self, vid: str, row: topics.Row, model: str, asked: str = "") -> None:
+        """Watch one longer video for ideas, off the lock, and offer each as a candidate. It shares the topic search's
+        one-at-a-time slot and its status line, and its cost is counted with the searches. Whatever happens short of
+        a shutdown, the slot ends up free."""
+        name = row.title or "that video"
+        found: Optional[dict[str, Any]] = None
+        problem, cost = "", 0.0
+        try:
+            try:
+                found = ideas.find(vid, float(row.seconds or 0.0), model, self.topic_tools.chat, asked)
+                cost = float(found["cost"])
+            except ideas.IdeasError as e:
+                problem, cost = str(e), float(getattr(e, "cost", 0.0) or 0.0)
+            except EngineStopping:
+                return
+            except Exception:
+                log.exception("watching %s for ideas crashed", vid)
+                problem = "It stopped unexpectedly. Details are in the engine log."
+            with self.cond:
+                if self._stopping:
+                    return
+                added = 0
+                try:
+                    with self.store.tx():
+                        if cost:
+                            self.store.set_setting("topic_spent", repr(round(self._topic_spent_locked() + cost, 6)))
+                        have = {idea_text(j.get("idea")).lower() for j in self.store.jobs_brief()}
+                        for i in (found or {}).get("ideas") or []:
+                            text = ideas.text_of(i)
+                            if text.lower() in have:
+                                continue
+                            jid = self.store.create_job(i["title"], row.channel or "Unknown channel", 0.0, published=row.published, no_median=True)
+                            self.store.update_job(jid, idea={"text": text, "video": vid, "video_title": row.title, "start": i["start"], "end": i["end"],
+                                                             "said": i["said"], "picture": i["picture"]})
+                            if i["picture"] == "gameplay":  # the stretch shows the game itself: it is offered to the Footage stage, credited like any link
+                                self.store.update_job(jid, brief={"notes": asked, "links": [{"video": vid, "note": "the video this idea was taken from",
+                                                                                          "start": i["start"], "end": min(i["end"], i["start"] + links.LONGEST_STRETCH)}]})
+                            elif asked:
+                                self.store.update_job(jid, brief={"notes": asked, "links": []})
+                            self.store.add_history(jid, f"Idea found in \"{name}\" ({ideas.clock(i['start'])} to {ideas.clock(i['end'])}): {i['pitch']}")
+                            self.store.add_history(jid, f"https://www.youtube.com/watch?v={vid}&t={int(i['start'])}s")
+                            if asked:
+                                self.store.add_history(jid, f"Your direction: {asked}")
+                            added += 1
+                except EngineStopping:
+                    return
+                except Exception:
+                    log.exception("could not record the ideas of %s", vid)
+                    problem = "The ideas could not be saved. Details are in the engine log."
+                if problem:
+                    text = f"Could not get ideas from \"{name}\". {problem}"
+                    log.warning("ideas: %s", text)
+                elif added:
+                    text = f"{added} idea{'' if added == 1 else 's'} found in \"{name}\". Pick the ones you want"
+                else:
+                    text = f"No idea found in \"{name}\" that " + ("fits your direction" if asked else "would stand alone as a Short") if not (found or {}).get("ideas") else f"The ideas in \"{name}\" are already on the board"
+                self._research = {"busy": False, "topic": name, "text": text, "ok": bool(added) and not problem, "cost": round(cost, 6), "failed": bool(problem)}
+                log.info("ideas: %s watched by %s, %d offered, model cost $%.5f", vid, model, added, cost)
+                self._changed()
+        except EngineStopping:
+            return
+
+    def add_idea(self, text: Any) -> int:
+        """An idea the user typed becomes a job and is queued at once: a topic, or a paragraph of direction. It has no
+        source Short. Its Breakdown asks nothing of anyone (breakdown.of_idea); the Script stage researches it and
+        writes it from the facts found (research.idea), and stops when there are none. Adding it costs nothing."""
+        if not isinstance(text, str):
+            raise ApiError(400, "Type the idea as text.")
+        idea = "\n".join(" ".join(line.split()) for line in text.strip().splitlines() if line.strip())
+        if len(idea) < IDEA_MIN:
+            raise ApiError(400, "Say a little more: name the game, company or event and what the video is about.")
+        if len(idea) > IDEA_MAX:
+            raise ApiError(400, f"That is {len(idea):,} characters. Keep the idea under {IDEA_MAX:,}: it is a direction, not a script.")
+        with self.cond:
+            if self._stopping:
+                raise EngineStopping()
+            if any(idea_text(j.get("idea")).lower() == idea.lower() for j in self.store.jobs_brief()):
+                raise ApiError(409, "That idea is already on the board.")
+            with self.store.tx():
+                jid = self.store.create_job(idea_title(idea), IDEA_CHANNEL, 0.0, stage=1, status="queued", no_median=True)
+                self.store.update_job(jid, idea={"text": idea})
+                self.store.add_history(jid, "Added from your idea. Its facts are researched at Script")
+                self.store.add_history(jid, idea)
+            self._changed()
+        log.info("idea: added as job %d (%d characters)", jid, len(idea))
+        return jid
+
     def job_action(self, job_id: int, action: Any, chunk: Any = None, own_choice: Any = None, brief: Any = None, direction: Any = None) -> None:
         """`own_choice` goes with a Start again only: {"percent": "auto" or 0 to 100, "games": [names] or None}, how
         much of the new Short shows the user's own footage and of which games (left out = the setting in force)."""
@@ -2422,7 +2778,7 @@ class Engine:
         if j["status"] != "candidate":
             raise ApiError(409, "Only a candidate can be picked.")
         self.store.update_job(j["id"], stage=1, status="queued", progress=0, note="", tries=None)
-        self.store.add_history(j["id"], "Picked from topic research" if j.get("topic") else "Picked from the scan")
+        self.store.add_history(j["id"], "Picked from the ideas found in a video" if idea_text(j.get("idea")) else "Picked from topic research" if j.get("topic") else "Picked from the scan")
 
     def _do_remove(self, j: dict[str, Any], _chunk: Any) -> Callable[[], None]:
         """Delete the job's rows now; its child processes and folders are dealt with once the lock is released."""
@@ -2486,7 +2842,7 @@ class Engine:
                    joined again, then the shots, the footage and the video are made."""
         if not (j["status"] == "done" or (j["stage"], j["status"]) == (8, "waiting")):
             raise ApiError(409, "Only a finished Short, or one waiting at Review, can be started again.")
-        if not j.get("video_id"):
+        if not j.get("video_id") and not idea_text(j.get("idea")):
             raise ApiError(409, "This job has no source Short to start again from.")
         files: dict[int, str] = {}
         if start != "all":
@@ -2503,6 +2859,8 @@ class Engine:
                                     script=j["script"] if start != "all" else "", variant=j["variant"] if start != "all" else 0)
         if j.get("source_seconds"):
             self.store.update_job(jid, source_seconds=float(j["source_seconds"]))
+        if idea_text(j.get("idea")):
+            self.store.update_job(jid, idea=j["idea"])
         if own_choice is not None:  # how much of the new Short shows the user's own footage, chosen in the Start again window
             self.store.update_job(jid, own=own_choice)
         if brief is None:  # nothing was said this time: what was asked of the old job still holds for the new one
@@ -2718,9 +3076,11 @@ class Engine:
         plate = video.with_name("plate.mp4")
         places_now = places.signature(plan_shots)
         kept = before.get("plate") if before.get("shots") == places_now and (self.data_dir / str(before.get("plate") or "missing")).is_file() else None
+        pops = [{"file": str(video.with_name("popups") / str(p.get("file"))), "start": p["start"], "end": p["end"]}
+                for p in (j.get("popups") or {}).get("items") or [] if p.get("on", True)]
         with self._gpu():  # never while a local voice take has the card
             r = assemble.render(plan_shots, self.data_dir / (m.get("file") or "missing"), m.get("chunks") or [], texts, video,
-                                plan=plan, kit=self._kit(plan), plate=None if kept else plate, progress=progress, no_captions=no_captions)
+                                plan=plan, kit=self._kit(plan), plate=None if kept else plate, progress=progress, no_captions=no_captions, popups=pops)
         rel = lambda path: path.relative_to(self.data_dir).as_posix()
         # `stamp` changes with every render, whatever its length: the screen puts it in the video's address so a
         # player never goes on showing the render before (two renders of one Short are the same length).

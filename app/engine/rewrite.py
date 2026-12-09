@@ -109,6 +109,7 @@ VOICE_RULES = """Voice:
 - No em-dashes or en-dashes. Use commas, periods and the ellipsis character for a held beat.
 - Never use the "it's not X, it's Y" reveal or its variants. Never use "Right." as a reset. Never comment on your own point ("and that's the whole story in one line").
 - No slogans, no hype lines, no channel name.
+- A date is said as a person says it: the day of a month is written "December 2nd", "March 21st", "June 3rd", never "December 2". This is for the day in a date only. Every other number stays as it is ("GTA 6", "Chapter 2", "2027", "$70").
 - You are an outside voice talking to players, never the studio, the publisher or whoever made the source: never speak for them ("we're excited to", "our team", "the team hopes to see you there"). Say what they announced, as theirs.
 
 Layout for text-to-speech:
@@ -212,6 +213,7 @@ Method, in this order of importance:
 # A skit (owner, 2026-12-08: "narrate the point"): one voice cannot play the parts, so the point is said outright.
 SOURCE_IS = {
     "reaction": "The source Short is one creator's personal reaction to a piece of news. Do NOT rewrite the reaction. Write a new script that PRESENTS the news itself to the viewer",
+    "idea": "There is no source video. This Short is made from an original idea, given as \"news\" in the editor's own words: a topic, and perhaps an angle or a direction to take. Follow its direction (if it asks for a list, a ranking or a comparison, build the script that way), and what it states may be used. Every other fact, name, number and date comes from the research facts and from \"source_says\" and nowhere else. \"source_says\", when it is not empty, holds what the video this idea was taken from states as fact: use those as facts, in your own words, never as lines to repeat. \"on_screen_text\" is empty. Write a new script that PRESENTS the topic to the viewer",
     "skit": "The source Short is a skit: one creator acting out a made-up scene and playing every part, to make a point about a game, a company or players. Do NOT retell the scene, and write no dialogue and no characters. Its lines are made up: take from them only the real things they refer to. Write a new script that makes the skit's point straight to the viewer, as a presentation of the real thing it is about",
 }
 
@@ -353,7 +355,7 @@ def plan(b: dict[str, Any]) -> dict[str, Any]:
     parts = [p for p in breakdown.parts(b) if p["kind"] == "clip" or p["text"].strip()]
     if b.get("style") == "present":  # a reaction, or a Short of many clips: the news is presented, nothing is played
         parts = [p for p in parts if p["kind"] == "beat"]
-        beats = [p["text"] for p in parts]
+        beats = [p["text"] for p in parts] or list(b.get("said") or [])  # an idea taken from a video: what that video states
         count = sum(len(words(t)) for t in beats)
         n = 6
         screen = [" ".join(str(o.get("text") or "").split()) for o in b.get("on_screen") or []]
@@ -389,7 +391,7 @@ def clip_block(n: int, who: str, said: str) -> str:
 def system_prompt(p: dict[str, Any], facts: bool) -> str:
     w = p["words"]
     if p["mode"] == "present":
-        return (HEAD + PRESENT.format(target=w["target"], high=w["high"], source_is=SOURCE_IS["skit" if p.get("kind") == "skit" else "reaction"])
+        return (HEAD + PRESENT.format(target=w["target"], high=w["high"], source_is=SOURCE_IS.get(p.get("kind") or "", SOURCE_IS["reaction"]))
                 + HOOK + CLOSE + "\n" + VOICE_RULES + "\n" + PRESENT_REPLY)
     mode = p["mode"] if p["mode"] != "expand" or facts else "keep"  # nothing to expand with: the source's own length
     if mode == "keep" and not p["clips"]:
@@ -433,6 +435,24 @@ def messages(src: Any, tics: list[str], previous: str = "", feedback: Optional[l
     return [{"role": "system", "content": system_prompt(p, bool(facts)) + (NOTES_RULE if notes else "")}, {"role": "user", "content": json.dumps(task, ensure_ascii=False)}]
 
 
+# -- dates as they are said ---------------------------------------------------------------------------
+# "December 2" is read out as "December two", which no person says (Richard, 2026-12-08). The day of a month is written
+# with its ending, "December 2nd", in the script itself, so the editor, the captions and the voice all have the same
+# word. Only a day right after a month's name is touched: "GTA 6", "Chapter 2", "December 2027", "March 3.5" and
+# "May 5%" are left alone, and so is a day that already has its ending.
+_MONTHS = "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept|Sep|Oct|Nov|Dec"
+_DAY = re.compile(rf"\b({_MONTHS})(\.?) ([1-9]|[12]\d|3[01])(?![\d%]|[.,:\-–]\d|(?:st|nd|rd|th)\b)")
+
+
+def ordinal(day: int) -> str:
+    return f"{day}{'th' if 10 <= day % 100 <= 20 else {1: 'st', 2: 'nd', 3: 'rd'}.get(day % 10, 'th')}"
+
+
+def say_dates(text: str) -> str:
+    """The text with the day of every date written as it is said: "December 2" -> "December 2nd"."""
+    return _DAY.sub(lambda m: f"{m.group(1)}{m.group(2)} {ordinal(int(m.group(3)))}", text)
+
+
 def _numbers(v: Any) -> list[int]:
     return [n for n in (v if isinstance(v, list) else [v]) if isinstance(n, int) and not isinstance(n, bool)]
 
@@ -453,11 +473,11 @@ def parse_items(text: str) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for i, r in enumerate(rows):
         if isinstance(r, str) and r.strip():
-            out.append({"kind": "beat", "from": [i + 1], "text": " ".join(r.split())})
+            out.append({"kind": "beat", "from": [i + 1], "text": say_dates(" ".join(r.split()))})
         elif isinstance(r, dict) and _numbers(r.get("clip")) and not r.get("text"):
             out.append({"kind": "clip", "n": _numbers(r["clip"])[0]})
         elif isinstance(r, dict) and isinstance(r.get("text"), str) and r["text"].strip():
-            body = " ".join(r["text"].split())
+            body = say_dates(" ".join(r["text"].split()))
             if r.get("added"):
                 out.append({"kind": "added", "facts": _numbers(r.get("facts")), "text": body})
             else:
@@ -662,7 +682,7 @@ def parse_present(text: str, beats: int) -> list[dict[str, Any]]:
         body = r if isinstance(r, str) else r.get("text") if isinstance(r, dict) else None
         if not isinstance(body, str) or not body.strip():
             raise bad
-        out.append({"kind": "beat", "from": list(range(1, beats + 1)), "facts": _numbers(r.get("facts")) if isinstance(r, dict) else [], "text": " ".join(body.split())})
+        out.append({"kind": "beat", "from": list(range(1, beats + 1)), "facts": _numbers(r.get("facts")) if isinstance(r, dict) else [], "text": say_dates(" ".join(body.split()))})
     return out
 
 
@@ -736,7 +756,7 @@ def run(b: dict[str, Any], model: str, previous: str = "", feedback: Optional[li
     found any ([{"text", "source_title", "source_url"}]); they are only used when the source needs expanding.
     `b["editor_notes"]` holds what the user asked of this Short when starting it again, if anything."""
     p = plan(b)
-    if not p["beats"]:
+    if not p["beats"] and not (p["mode"] == "present" and p.get("kind") == "idea" and p.get("news")):  # an idea has no transcript: it is its facts
         raise openrouter.ModelError("This job's breakdown has no transcript to rewrite.")
     tics = list(b.get("creator_tics") or [])
     facts = list(b.get("research") or []) if p["mode"] in ("expand", "present") else []

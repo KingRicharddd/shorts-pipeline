@@ -34,6 +34,7 @@ from typing import Any, Callable, Optional
 from . import edit, procs, sfx, trace
 from .errors import Failure
 from .voice import ENV_STEP_MS, audio_seconds, envelope
+from . import popups as popups_mod
 
 WIDTH, HEIGHT, FPS = 1080, 1920, 60
 # The layout, after ClipBait's: the game picture fills the frame down to a blurred, dimmed band at the bottom, where
@@ -915,7 +916,7 @@ def _watch(file: Path, seconds: float, tell: Callable[[float], None], done: thre
 def render(shots: list[dict[str, Any]], voice: Path, chunks: list[dict[str, float]], texts: list[str], dest: Path,
            nvenc: Optional[bool] = None, plan: Optional[dict[str, Any]] = None, kit: Optional[dict[str, Any]] = None,
            plate: Optional[Path] = None, progress: Optional[Callable[[float], None]] = None,
-           no_captions: Optional[list[tuple[float, float]]] = None) -> dict[str, Any]:
+           no_captions: Optional[list[tuple[float, float]]] = None, popups: Optional[list[dict[str, Any]]] = None) -> dict[str, Any]:
     """Render the Short to `dest`. Returns {"seconds", "width", "height", "encoder", "words", "captions", "cuts",
     "audio", "plate"}.
 
@@ -924,6 +925,8 @@ def render(shots: list[dict[str, Any]], voice: Path, chunks: list[dict[str, floa
     540x960 copy without captions, zooms, sounds or music, but with the voice, is written there in the same run.
     `no_captions` lists stretches (start, end) in which no caption word is drawn: a played clip whose picture
     already has its words burned in (clips.py). The voice track already holds every clip's own sound.
+    `popups` are pictures laid over the Short, under the captions (popups.py): [{"file", "start", "end"}]. One whose
+    file has gone, or that would run past the end, is left out.
     """
     if not shots:
         raise AssembleError("There is no shot plan to render.", retry=False)
@@ -976,12 +979,19 @@ def render(shots: list[dict[str, Any]], voice: Path, chunks: list[dict[str, floa
             chains.append(shot_graph(i, cut, frames[i], zoom, plate is not None, focus=focus_of(s)))
         n = len(shots)
         joins = transition_spans(plan, shots)
-        chains.append(join_graph(n, frames, joins) + f",{captions}[vout]")
+        pops = [p for p in popups or [] if Path(str(p.get("file") or "")).is_file() and 0 <= float(p["start"]) < float(p["end"]) <= planned + 0.05]
+        if pops:
+            chains.append(join_graph(n, frames, joins) + "[vjoin]")
+            chains += popups_mod.graph(pops, n + (2 if mixed else 1), "vjoin", "vpop")
+            chains.append(f"[vpop]{captions}[vout]")
+        else:
+            chains.append(join_graph(n, frames, joins) + f",{captions}[vout]")
         if plate is not None:
             chains.append("".join(f"[q{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=0,fps={PLATE_FPS},scale={PLATE_SIZE[0]}:{PLATE_SIZE[1]}:flags=bicubic[plate]")
         args += ["-i", str(voice)]
         if mixed:
             args += ["-i", "mix.m4a"]
+        args += popups_mod.inputs(pops, FPS)
         (work / "video.graph").write_text(";\n".join(chains), encoding="utf-8")   # in a file: see GRAPH_FROM_FILE
         args += [GRAPH_FROM_FILE, "video.graph", "-map", "[vout]", "-map", f"{n + 1 if mixed else n}:a"]
         use_nvenc = has_nvenc() if nvenc is None else nvenc
@@ -1021,7 +1031,7 @@ def render(shots: list[dict[str, Any]], voice: Path, chunks: list[dict[str, floa
         if made_plate:
             (work / "plate.mp4").replace(plate)  # type: ignore[arg-type]
         (work / "out.mp4").replace(dest)
-        return dict(got, encoder="NVENC" if use_nvenc else "x264", words=len(words), cuts=starts, audio=mixed, plate=made_plate, transitions=len(joins),
+        return dict(got, encoder="NVENC" if use_nvenc else "x264", words=len(words), cuts=starts, audio=mixed, plate=made_plate, transitions=len(joins), popups=len(pops),
                     captions=[dict({"text": w["text"], "start": w["start"], "end": w["end"], "stress": bool(w.get("stress"))},
                                    **({"c": w["c"], "w": w["w"]} if "c" in w else {})) for w in words])
     finally:

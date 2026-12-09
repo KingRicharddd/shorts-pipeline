@@ -5,7 +5,7 @@ import { sourceUrl } from './api'
 /** YouTube's own player for a job's source Short, inside the app. The page in the frame comes from the engine and
  *  holds YouTube's player: YouTube plays for a page served from this computer, not for one opened from a file. */
 export function SourceFrame({ jobId }: { jobId: number }): ReactElement {
-  return <iframe className="src-frame" src={sourceUrl(jobId)} title="The source Short, played by YouTube" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+  return <iframe className="src-frame" src={sourceUrl(jobId)} title="The source Short, played by the site it is on" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
 }
 
 /** "Source" on a card, at every stage: plays the Short the job was found from in the app's own dialog. */
@@ -41,7 +41,7 @@ export function SourceButton({ jobId, url, title }: { jobId: number; url: string
                 <button className="btn" autoFocus onClick={() => setOpen(false)}>
                   Close
                 </button>
-                <a className="btn" href={url} target="_blank" rel="noreferrer" title="For when YouTube will not play it inside the app">
+                <a className="btn" href={url} target="_blank" rel="noreferrer" title="For when it will not play inside the app">
                   Open in browser ↗
                 </a>
               </div>

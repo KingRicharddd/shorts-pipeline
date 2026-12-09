@@ -746,7 +746,7 @@ class EditingAJob(FinalStages):
         jid = self.at_review()
         e.set_running(False)
         d = e.job_detail(jid)
-        self.assertEqual(set(d), {"job", "source", "tics", "games", "publish", "cost", "credits", "voice", "video", "script", "chunks", "shots", "master", "history",
+        self.assertEqual(set(d), {"job", "source", "tics", "games", "publish", "popups", "cost", "credits", "voice", "video", "script", "chunks", "shots", "master", "history",
                                   "edit", "edit_state", "words", "cuts", "plate", "plate_old", "moved", "report", "research", "clips", "qc"})
         self.assertEqual((d["edit"], d["edit_state"]), (edit.empty(), {"can_edit": True, "changed": False, "rendering": False, "needs_render": False, "why": ""}))
         self.assertEqual((d["plate"], d["plate_old"], d["moved"]), (True, False, []))

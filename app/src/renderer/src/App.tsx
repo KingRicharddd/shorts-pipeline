@@ -35,6 +35,7 @@ export function shortCount(n: number): string {
 
 /** How a job's source Short did: against its channel's usual, or in plain views when the channel has no usual figure. */
 export function performance(j: Job): string {
+  if (j.idea) return j.idea_from ? 'idea from a video' : 'original idea'
   if (j.multiple !== null) return `${j.multiple.toFixed(1)}x median`
   return j.views === null ? 'views only' : `${shortCount(j.views)} views`
 }
@@ -315,6 +316,11 @@ function Board({ state, setState, up }: { state: State; setState: (s: State) => 
     return m
   }, [state])
 
+  // The Scan column's two tabs. An idea found in a longer video the user pasted is theirs: it waits under "Your own".
+  const [scanTab, setScanTab] = useState<ScanTab>('found')
+  const scanOwn = (byStage.get(0) ?? []).filter((j) => j.idea)
+  const scanFound = (byStage.get(0) ?? []).filter((j) => !j.idea)
+
   // Before any card is drawn: which jobs are waiting to be tried again, and which ran out of tries.
   useMemo(() => noteRetries(state), [state])
   // A job waiting to be tried again is handling itself, so it never takes a place in the messages row. (The flow
@@ -434,8 +440,8 @@ function Board({ state, setState, up }: { state: State; setState: (s: State) => 
 
         <div className="board" ref={boardRef}>
           {columns.map((st) => (
-            <Column key={st.id} isOpen={colOpen(st)} flip={() => flipCol(st)} cardStage={st.key === APPROVED ? review : undefined} unfolded={st.key === APPROVED ? unfolded : undefined} flipFold={flipFold} stage={st} jobs={byStage.get(st.id) ?? []} running={state.running} act={act} open={open} edit={edit} approve={approve}>
-              {st.id === 0 && <ScanTools channels={state.channels} research={state.research} run={run} />}
+            <Column key={st.id} isOpen={colOpen(st)} flip={() => flipCol(st)} cardStage={st.key === APPROVED ? review : undefined} unfolded={st.key === APPROVED ? unfolded : undefined} flipFold={flipFold} stage={st} jobs={byStage.get(st.id) ?? []} list={st.id === 0 ? (scanTab === 'own' ? scanOwn : scanFound) : undefined} empty={st.id === 0 && scanTab === 'own' ? 'Nothing of your own to pick. A Short you add goes straight to Breakdown; ideas from a longer video wait here.' : undefined} running={state.running} act={act} open={open} edit={edit} approve={approve}>
+              {st.id === 0 && <ScanTools channels={state.channels} research={state.research} run={run} tab={scanTab} setTab={setScanTab} found={scanFound.length} own={scanOwn.length} />}
               {/* Closed Shorts come back one at a time, the most recently closed first. Gone once the app is restarted. */}
               {st.key === APPROVED && closed.length > 0 && (
                 <button type="button" className="btn undo-close" onClick={() => act(closed[0].id, 'reopen')} title={`Bring back: ${closed[0].title}`}>
@@ -520,6 +526,9 @@ function Column(props: {
   flipFold: (id: number) => void
   stage: Stage
   jobs: Job[]
+  /** The cards to list when that is not every job of the stage (the Scan column's tabs), and what to say when there are none. */
+  list?: Job[]
+  empty?: string
   running: boolean
   act: (id: number, a: JobAction) => void
   open: (id: number, toScript?: boolean) => void
@@ -557,11 +566,11 @@ function Column(props: {
       <div className="hint">{hintFor(stage)}</div>
       <div className="list">
         {props.children}
-        {jobs.map((j) => (
+        {(props.list ?? jobs).map((j) => (
           <Card key={j.id} job={j} stage={props.cardStage ?? stage} running={props.running} act={props.act} open={props.open} edit={props.edit} approve={props.approve}
             fold={props.unfolded ? { open: props.unfolded.includes(j.id), flip: () => props.flipFold(j.id) } : undefined} />
         ))}
-        {jobs.length === 0 && <div className="empty">{stage.id === 0 ? 'No over-performers found yet' : props.cardStage ? 'Nothing approved yet' : 'Nothing here yet'}</div>}
+        {(props.list ?? jobs).length === 0 && <div className="empty">{props.empty ? props.empty : stage.id === 0 ? 'No over-performers found yet' : props.cardStage ? 'Nothing approved yet' : 'Nothing here yet'}</div>}
       </div>
     </section>
   )
@@ -600,12 +609,12 @@ function Card(props: { job: Job; stage: Stage; running: boolean; act: (id: numbe
       <div className="t">{j.title}</div>
       <div className="m">
         <span>{j.channel}</span>
-        <span className="mono" title={j.multiple === null ? 'This channel has too few Shorts to compare against, so this is its view count' : undefined}>
+        <span className="mono" title={j.idea ? 'Made from an idea, not from a source Short' : j.multiple === null ? 'This channel has too few Shorts to compare against, so this is its view count' : undefined}>
           {performance(j)}
         </span>
       </div>
       {when(j.published) && (
-        <div className="m" title="When the source Short was posted on YouTube">
+        <div className="m" title="When the source was posted">
           <span>Source posted {when(j.published)}</span>
         </div>
       )}
@@ -613,6 +622,13 @@ function Card(props: { job: Job; stage: Stage; running: boolean; act: (id: numbe
         <div>
           <span className="tag topic" title="Found by researching this topic">
             Topic: {j.topic}
+          </span>
+        </div>
+      )}
+      {j.idea_from && (
+        <div>
+          <span className="tag topic" title="An idea taken from this stretch of a longer video. It is researched and written fresh, not copied.">
+            Idea from: {j.idea_from}
           </span>
         </div>
       )}
@@ -748,6 +764,97 @@ function Card(props: { job: Job; stage: Stage; running: boolean; act: (id: numbe
   )
 }
 
+/** How the user is told what the search or the watch of a longer video is doing, and what it found. */
+function ResearchLine({ research }: { research: State['research'] }): ReactElement | null {
+  if (!research.text) return null
+  return (
+    <div className={`topic-line ${research.busy ? 'busy' : research.ok ? 'found' : 'none'}`} role="status">
+      <span className="sym" aria-hidden="true">
+        {research.busy ? '●' : research.ok ? '✓' : '▲'}
+      </span>
+      <span className="msg">
+        {research.text}
+        {research.busy && '…'}
+      </span>
+    </div>
+  )
+}
+
+/** The "Your own" tab of the Scan column: one form with a link box and an idea box, sent together. A link alone is
+ *  remade; an idea alone is researched and written; with both, the link is the source and the idea is the user's
+ *  direction for it. Which of the three will happen is said in words under the boxes as they are filled in. What
+ *  was typed stays in the boxes when the engine refuses it. */
+function AddOwn({ research, run }: { research: State['research']; run: (p: Promise<State>) => void }): ReactElement {
+  const [url, setUrl] = useState('')
+  const [idea, setIdea] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState('')
+  const link = url.trim()
+  const text = idea.trim()
+  const submit = (e: FormEvent): void => {
+    e.preventDefault()
+    if ((!link && !text) || busy) return
+    setBusy(true)
+    setDone('')
+    const p = api.addOwn(link, text)
+    p.then((s) => {
+      setUrl('')
+      setIdea('')
+      // A longer video is being watched: the line below says so. Anything else is a job already on its way.
+      if (!s.research.busy) setDone(link ? 'Added. It starts at Breakdown, in the next column.' : 'Added. It is researched and written in the Script column.')
+    })
+      .catch(() => undefined)
+      .finally(() => setBusy(false))
+    run(p)
+  }
+  const what = link && text
+    ? '▸ Both: the link is the source, and what you typed steers it (what to focus on, the angle to take).'
+    : link
+      ? '▸ Link only: it is remade as it is.'
+      : text
+        ? '▸ Idea only: its facts are researched and it is written from them. It stops if none are found.'
+        : 'Fill in either box, or both. With both, the idea is your direction for that link.'
+  return (
+    <form className="topic" onSubmit={submit}>
+      <label className="lbl" htmlFor="own-link">
+        Link (optional)
+      </label>
+      <input id="own-link" placeholder="YouTube Short, TikTok, or a video up to 15 min" maxLength={300} autoComplete="off" value={url} onChange={(e) => setUrl(e.target.value)} />
+      <label className="lbl" htmlFor="own-idea">
+        {link ? 'Direction for that link (optional)' : 'Idea or direction (optional)'}
+      </label>
+      <textarea
+        id="own-idea"
+        className="idea-box"
+        placeholder={link ? 'e.g. Only the part about the refund policy. Keep it fair to the studio.' : 'e.g. Why GTA 6 slipped to November, and what Take-Two said about it. Keep it fair to Rockstar.'}
+        maxLength={link ? 1200 : 1500}
+        value={idea}
+        onChange={(e) => setIdea(e.target.value)}
+      />
+      <span className="small note" role="status">
+        {what}
+      </span>
+      <div className="row">
+        <button className="btn hot" type="submit" disabled={busy || (!link && !text)}>
+          {busy ? (link ? 'Looking it up…' : 'Adding…') : '+ Add'}
+        </button>
+      </div>
+      {done && (
+        <div className="topic-line found" role="status">
+          <span className="sym" aria-hidden="true">
+            ✓
+          </span>
+          <span className="msg">{done}</span>
+        </div>
+      )}
+      <ResearchLine research={research} />
+      <span className="small note">
+        A Short or a TikTok up to 3 minutes starts at Breakdown straight away. A longer YouTube video, up to 15 minutes, is watched for ideas you pick from below (one paid model call); a direction decides which ideas are offered.
+      </span>
+    </form>
+  )
+}
+
 /** Type a topic, get Shorts about it from any channel as candidates. Told apart by words and symbols, never by colour. */
 function TopicSearch({ research, run }: { research: State['research']; run: (p: Promise<State>) => void }): ReactElement {
   const [topic, setTopic] = useState('')
@@ -779,17 +886,7 @@ function TopicSearch({ research, run }: { research: State['research']; run: (p: 
           ))}
         </div>
       )}
-      {research.text && (
-        <div className={`topic-line ${research.busy ? 'busy' : research.ok ? 'found' : 'none'}`} role="status">
-          <span className="sym" aria-hidden="true">
-            {research.busy ? '●' : research.ok ? '✓' : '▲'}
-          </span>
-          <span className="msg">
-            {research.text}
-            {research.busy && '…'}
-          </span>
-        </div>
-      )}
+      <ResearchLine research={research} />
       {!research.busy && research.cost > 0 && (
         <div className="small note" title="The one paid step of a search: a cheap model drops results that are off the topic. No Higgsfield credits are used.">
           This search cost ${research.cost.toFixed(4)} · all searches ${research.spent.toFixed(3)}
@@ -799,7 +896,11 @@ function TopicSearch({ research, run }: { research: State['research']; run: (p: 
   )
 }
 
-function ScanTools({ channels, research, run }: { channels: Channel[]; research: State['research']; run: (p: Promise<State>) => void }): ReactElement {
+/** Which half of the Scan column is shown: what the watched channels and searches turned up, or the user's own
+ *  links and ideas. Each tab says how many candidates wait under it, so nothing waits unseen on the other one. */
+export type ScanTab = 'found' | 'own'
+
+function ScanTools({ channels, research, run, tab, setTab, found, own }: { channels: Channel[]; research: State['research']; run: (p: Promise<State>) => void; tab: ScanTab; setTab: (t: ScanTab) => void; found: number; own: number }): ReactElement {
   const [adding, setAdding] = useState(false)
   const [handle, setHandle] = useState('')
   const [role, setRole] = useState<'script' | 'footage'>('script')
@@ -813,8 +914,31 @@ function ScanTools({ channels, research, run }: { channels: Channel[]; research:
     setHandle('')
     setAdding(false)
   }
+  const tabs = (
+    <div className="scan-tabs" role="tablist" aria-label="What the Scan column shows">
+      <button className="btn" type="button" role="tab" aria-selected={tab === 'found'} onClick={() => setTab('found')} title="Shorts found on the channels you watch and by topic search">
+        {tab === 'found' ? '● ' : '○ '}Channels{found ? ` · ${found}` : ''}
+      </button>
+      <button className="btn" type="button" role="tab" aria-selected={tab === 'own'} onClick={() => setTab('own')} title="Add a Short yourself: a link, an idea of your own, or both together">
+        {tab === 'own' ? '● ' : '○ '}+ Your own{own ? ` · ${own}` : ''}
+      </button>
+    </div>
+  )
+  if (tab === 'own')
+    return (
+      <>
+        {tabs}
+        <div className="add">
+          <AddOwn research={research} run={run} />
+          <div className="lbl" style={{ padding: '10px 8px 2px' }}>
+            Ideas to pick
+          </div>
+        </div>
+      </>
+    )
   return (
     <>
+      {tabs}
       <div>
         {channels.map((c) => (
           <button

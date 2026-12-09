@@ -191,6 +191,8 @@ a.btn { text-decoration: none; color: inherit; }
 /* topic research: the box, the recent topics, and one line saying what the search is doing or found */
 .add form.topic { border-color: var(--line); }
 .topic .note { color: var(--dim); }
+.topic textarea.idea-box { min-height: 96px; font-size: 13px; line-height: 1.45; padding: 8px 10px; }
+.topic .btn[aria-pressed='true'] { border-color: var(--line-hot); color: var(--text); font-weight: 700; }
 .btn.again { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; font: 500 11.5px var(--body); color: var(--muted); }
 .topic-line { display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
 .topic-line .sym { flex: none; }
@@ -382,3 +384,37 @@ textarea[readonly] { color: var(--muted); }
 .chan-dlg .row .chan-remove { margin-left: auto; }
 .update-notes { margin: 0; padding: 8px 10px; max-height: 120px; overflow: auto; white-space: pre-wrap; border: 1px solid var(--line); border-radius: 7px; background: rgba(0, 0, 0, 0.25); font-family: var(--body); color: var(--muted); }
 .update-custom { padding: 5px 10px; border: 1px dashed var(--line); border-radius: 7px; color: var(--muted); white-space: nowrap; }
+
+/* The pop-up pictures of a Short, in its panel: shown or hidden is said in words and a mark, never by colour alone. */
+.pop-list {
+  list-style: none;
+  margin: 0 0 8px;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.pop-list li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.pop-list li > div {
+  min-width: 0;
+}
+.pop-list li p {
+  margin: 2px 0 0;
+  overflow-wrap: anywhere;
+}
+.pop-list li.off {
+  border-style: dashed;
+  opacity: 0.7;
+}
+
+/* The two tabs of the Scan column. Which one is open is said by the mark before its name, not by colour alone. */
+.scan-tabs { display: flex; gap: 6px; padding: 0 0 8px; }
+.scan-tabs .btn { flex: 1; min-width: 0; text-transform: none; letter-spacing: 0; }
+.scan-tabs .btn[aria-selected='true'] { border-color: var(--line-hot); color: var(--text); font-weight: 700; }

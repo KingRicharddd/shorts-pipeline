@@ -63,6 +63,7 @@ const MODE_WORDS: Record<string, string> = {
   tighten: 'The source runs long, so it was tightened: same story, the least important beats cut or merged. Nothing was added.',
   expand: 'The source runs short, so real, sourced context was added to it. Its own beats were not stretched.'
 }
+const IDEA_WORDS = 'This Short is made from your idea, not from a source Short: every fact in it comes from the research listed below. The match figure does not apply.'
 
 const secs = (n: number): string => n.toFixed(1)
 const count = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`
@@ -72,7 +73,7 @@ const credits = (n: number): string => n.toLocaleString('en-US', { maximumFracti
 // Everything in the panel except the video and the stuck/retry notice sits in a section that folds shut to one line
 // (its name and a summary of what is inside).
 
-type SecId = 'script' | 'voice' | 'shots' | 'check' | 'post' | 'costs' | 'history'
+type SecId = 'script' | 'voice' | 'shots' | 'check' | 'post' | 'popups' | 'costs' | 'history'
 
 /** Sections opened by hand and not closed since. Kept by section name for the session, not per job: open "Shots"
  *  once and it is open on every job until it is closed again. */
@@ -480,6 +481,13 @@ export function Drawer(props: {
       .then(setDetail)
       .catch((e: Error) => onError(e.message))
   }
+  /** Show or hide one pop-up picture, or look for them all again; the video changes at the next render. */
+  const setPopup = (body: { index: number; on: boolean } | { again: true }): void => {
+    api
+      .setPopup(id, body)
+      .then(setDetail)
+      .catch((e: Error) => onError(e.message))
+  }
   const remaster = (): void => {
     stopAudio()
     setPlaying(null)
@@ -608,13 +616,13 @@ export function Drawer(props: {
               )}
               {d.script.mode && (
                 <p className="dr-say quiet">
-                  {MODE_WORDS[d.script.mode]}
+                  {job.idea ? IDEA_WORDS : MODE_WORDS[d.script.mode]}
                   {d.script.seconds ? ` It should run about ${Math.round(d.script.seconds)} s when voiced.` : ''}
                 </p>
               )}
               {d.research?.note && <p className="dr-say">▼ {d.research.note}</p>}
               <div className="src">
-                <span className="lbl">Source transcript</span>
+                <span className="lbl">{job.idea ? 'Your idea' : 'Source transcript'}</span>
                 <br />
                 <mark>{d.source.hook}</mark> {d.source.beats.join(' ')}
               </div>
@@ -909,6 +917,49 @@ export function Drawer(props: {
         {d.video && !(needShots > 0) && (
           <Section id="check" title="Check of the video" open={isOpen('check')} toggle={toggle} summary={qcLine + (notes.length ? ` · ${count(notes.length, 'note')}` : '')}>
             {qcBody}
+          </Section>
+        )}
+
+        {d.popups && (
+          <Section
+            id="popups"
+            title="Pop-up pictures"
+            open={isOpen('popups')}
+            toggle={toggle}
+            summary={d.popups.items.length ? `${count(d.popups.items.filter((p) => p.on).length, 'picture')} shown${d.popups.items.some((p) => !p.on) ? ` · ${d.popups.items.filter((p) => !p.on).length} hidden` : ''}` : 'none for this Short'}
+          >
+            {d.popups.items.length === 0 && <p className="small">No real person or article in this script had a picture that could be used.</p>}
+            <ul className="pop-list">
+              {d.popups.items.map((p, i) => (
+                <li key={i} className={p.on ? '' : 'off'}>
+                  <div>
+                    <b>
+                      {p.on ? '✓ Shown' : '✕ Hidden'} · {p.kind === 'person' ? 'Person' : 'Article'} · {secs(p.start)} to {secs(p.end)} s
+                    </b>
+                    <p>{p.name}</p>
+                    {p.credit && <p className="small">Photo: {p.credit}. Added to the description when it is made.</p>}
+                  </div>
+                  {job.edit_state?.can_edit && (
+                    <button className="btn" onClick={() => setPopup({ index: i, on: !p.on })}>
+                      {p.on ? 'Hide' : 'Show'}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {d.popups.notes.map((n, i) => (
+              <p className="small" key={i}>
+                ● {n}
+              </p>
+            ))}
+            {job.edit_state?.can_edit && (
+              <p className="small">
+                A change here shows in the video after "Render again".{' '}
+                <button className="btn" onClick={() => setPopup({ again: true })}>
+                  Look for pictures again
+                </button>
+              </p>
+            )}
           </Section>
         )}
 

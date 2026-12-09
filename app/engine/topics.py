@@ -24,7 +24,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Optional
 
-from . import footage, openrouter, procs, scan
+from . import footage, openrouter, procs, scan, tiktok
 from .errors import ApiError
 
 log = logging.getLogger("engine.topics")
@@ -272,6 +272,7 @@ class Tools:
     details: Callable[[list[str]], dict[str, dict[str, Any]]] = details
     feed: Callable[[str], list[scan.Short]] = channel_shorts
     chat: Callable[[dict[str, Any]], dict[str, Any]] = lambda body: openrouter.chat(body)
+    tiktok: Callable[[str], Optional[dict[str, Any]]] = tiktok.details   # one pasted TikTok, looked up (Engine.add_link)
 
 
 # -- relevance ---------------------------------------------------------------------------------------

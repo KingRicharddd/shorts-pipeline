@@ -79,6 +79,14 @@ class AuthAndCors(Harness):
         self.assertEqual(r.getheader("Referrer-Policy"), "strict-origin-when-cross-origin", "YouTube is told where the page is served, never the token")
         self.assertIn("frame-src https://www.youtube-nocookie.com", r.getheader("Content-Security-Policy"))
         self.assertEqual(self.call("GET", f"/api/jobs/{own}/source")[0], 404)
+        tt = self.eng.create_job(title="from tiktok", channel="@someone", multiple=0.0, video_id="tt7700000000000000001")
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=5)
+        conn.request("GET", f"/api/jobs/{tt}/source?token={TOKEN}")
+        r = conn.getresponse()
+        page = r.read().decode("utf-8")
+        conn.close()
+        self.assertIn('src="https://www.tiktok.com/player/v1/7700000000000000001"', page, "a TikTok source plays in TikTok's own player")
+        self.assertIn("frame-src https://www.tiktok.com", r.getheader("Content-Security-Policy"))
         self.assertEqual(self.call("GET", f"/api/jobs/{found}/source", token=None)[0], 401)
         on_board = {j["id"]: j for j in self.call("GET", "/api/state")[1]["jobs"]}
         self.assertEqual((on_board[found]["published"], on_board[own]["published"]), ("2026-11-30T12:15:10+00:00", None), "the card says when the source was posted")
@@ -104,7 +112,7 @@ class Endpoints(Harness):
     def test_state_shape_matches_the_interface_types(self):
         s, st, _ = self.call("GET", "/api/state")
         self.assertEqual(s, 200)
-        self.assertEqual(set(st), {"version", "brand", "seq", "dev", "sample", "running", "parallel", "models", "model_choices", "stages", "channels", "jobs", "today", "credits", "spend", "beat_pause", "folders", "research", "alerts", "approve_scripts", "voice", "own", "closed"})
+        self.assertEqual(set(st), {"version", "brand", "seq", "dev", "sample", "running", "parallel", "models", "model_choices", "stages", "channels", "jobs", "today", "credits", "spend", "beat_pause", "folders", "research", "alerts", "approve_scripts", "popups", "voice", "own", "closed"})
         self.assertEqual(st["own"], {"percent": None, "auto_percent": 40, "games": []})
         self.assertEqual(st["research"], {"busy": False, "topic": "", "text": "", "ok": None, "cost": 0.0, "spent": 0.0, "recent": []})
         self.assertEqual([x["key"] for x in st["stages"]], ["scan", "breakdown", "script", "voice", "master", "shots", "footage", "assemble", "review"])
@@ -268,7 +276,7 @@ class Endpoints(Harness):
     def test_job_detail_shape(self):
         j = self.eng.create_job(title="d", channel="x", multiple=3.0)
         d = self.call("GET", f"/api/jobs/{j}")[1]
-        self.assertEqual(set(d), {"job", "source", "tics", "games", "publish", "cost", "credits", "voice", "video", "script", "chunks", "shots", "master", "history",
+        self.assertEqual(set(d), {"job", "source", "tics", "games", "publish", "popups", "cost", "credits", "voice", "video", "script", "chunks", "shots", "master", "history",
                                   "edit", "edit_state", "words", "cuts", "plate", "plate_old", "moved", "report", "research", "clips", "qc"})
         self.assertEqual(set(d["source"]), {"hook", "beats"})
         self.assertEqual(len(d["source"]["beats"]), 4)

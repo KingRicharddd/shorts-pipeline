@@ -54,6 +54,8 @@ export function Settings({ state, run, onClose }: { state: State; run: (p: Promi
   const canGate = typeof state.approve_scripts === 'boolean'
   const reportsNow = typeof state.folders.reports === 'string' ? state.folders.reports : null
   const [gate, setGate] = useState(approvesScripts(state))
+  const canPop = typeof state.popups === 'boolean'
+  const [pop, setPop] = useState(state.popups !== false)
   const [reports, setReports] = useState(reportsNow ?? '')
   // The voice and where the local voice's files are. Drawn only when the engine sends them.
   const voiceNow = state.voice ?? null
@@ -81,6 +83,7 @@ export function Settings({ state, run, onClose }: { state: State; run: (p: Promi
     setPause(String(state.beat_pause))
     setModels(state.models)
     setGate(approvesScripts(state))
+    setPop(state.popups !== false)
     setReports(reportsNow ?? '')
     setVoice(voiceNow?.id ?? '')
     setClones(voiceNow?.clones_dir ?? '')
@@ -100,6 +103,7 @@ export function Settings({ state, run, onClose }: { state: State; run: (p: Promi
   if (music.trim() !== state.folders.music) change.music_dir = music.trim()
   if (pause.trim() !== '' && Number(pause) !== state.beat_pause) change.beat_pause = Number(pause)
   if (canGate && gate !== state.approve_scripts) change.approve_scripts = gate
+  if (canPop && pop !== state.popups) change.popups = pop
   if (reportsNow !== null && reports.trim() && reports.trim() !== reportsNow) change.reports_dir = reports.trim()
   if (voiceNow) {
     if (voice !== voiceNow.id) change.voice = voice
@@ -240,8 +244,23 @@ export function Settings({ state, run, onClose }: { state: State; run: (p: Promi
           </div>
         </div>
       )}
-      {(canGate || reportsNow !== null) && (
+      {(canGate || canPop || reportsNow !== null) && (
         <div className="set-col">
+          {canPop && (
+            <>
+              <span className="lbl" id="set-pop-lbl">
+                Pop-up pictures
+              </span>
+              <button className="set-switch" type="button" role="switch" aria-checked={pop} aria-describedby="set-pop-hint" onClick={() => setPop((g) => !g)}>
+                <span className="knob" aria-hidden="true" />
+                <span className="what">Show the people and articles a Short talks about</span>
+                <b className="val">{pop ? 'On' : 'Off'}</b>
+              </button>
+              <div className="small hint" id="set-pop-hint">
+                On: when a script names a real person or leans on an article, their photo or the headline fades in for those seconds. Costs a fraction of a cent per Short, plus 1 Higgsfield credit for each person cut out of their photo. Each one can be hidden in the job's panel.
+              </div>
+            </>
+          )}
           {canGate && (
             <>
               <span className="lbl" id="set-gate-lbl">

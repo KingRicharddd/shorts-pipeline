@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Optional
@@ -128,6 +129,13 @@ def make_breakdown(runner: breakdown.Runner = breakdown.run) -> Callable[[JobInf
     def real_breakdown(job: JobInfo, ctx: "StageContext") -> None:
         d = ctx.data
         video_id = d.video_id()
+        idea = d.idea()
+        if idea:  # made from an idea: there is nothing to watch, so nothing is asked of a model and nothing is paid
+            if not d.breakdown():
+                d.set_breakdown(breakdown.of_idea(idea, d.idea_said()))
+                ctx.log("This Short is made from your idea, not from a source Short, so there is nothing to break down. Its facts are researched at Script")
+            ctx.progress(100)
+            return
         if not video_id:  # a sample job: there is no Short to send anywhere
             ctx.log("No source Short on this job, so the breakdown is pretend")
             return fake_breakdown(job, ctx)
@@ -179,10 +187,14 @@ def fake_script(job: JobInfo, ctx: "StageContext") -> None:
 Researcher = Callable[[str, str, str, str], dict[str, Any]]
 ClipFinder = Callable[..., dict[str, Any]]
 Auditor = Callable[[dict[str, Any], dict[str, Any], str], dict[str, Any]]
+IdeaResearcher = Callable[[str, str, str], dict[str, Any]]
+NO_FACTS_FOR_IDEA = ("No sourced facts could be found for this idea, and nothing is made up to fill a Short. "
+                     "Press Retry to search again, or remove it and add the idea again with the game, company or event named.")
 
 
 def make_script(runner: rewrite.Runner = rewrite.run, researcher: Optional[Researcher] = None,
-                clip_finder: Optional[ClipFinder] = None, auditor: Optional[Auditor] = None) -> Callable[[JobInfo, "StageContext"], None]:
+                clip_finder: Optional[ClipFinder] = None, auditor: Optional[Auditor] = None,
+                idea_researcher: Optional[IdeaResearcher] = None) -> Callable[[JobInfo, "StageContext"], None]:
     """The real Script worker. `runner(breakdown, model, previous, feedback)` does the paid call,
     `researcher(title, published, said, model)` the web research for a source that is too short (research.run) and
     `clip_finder(clips, story, cache, models, log=..., burned_captions=...)` settles where each played clip comes
@@ -190,7 +202,9 @@ def make_script(runner: rewrite.Runner = rewrite.run, researcher: Optional[Resea
     (audit.run): one more paid call that rewords what sounds machine-written, and a hard ban it leaves behind fails
     the draft like any other check. The stage table passes the real four. A worker made without a researcher adds
     no research, one made without a clip finder treats every line as the narrator's, and one made without an auditor
-    sends the draft on as written: so a test that passes only its own runner can never reach the network."""
+    sends the draft on as written: so a test that passes only its own runner can never reach the network.
+    `idea_researcher(idea, today, model)` finds the facts of a job made from an idea (research.idea): such a job has
+    no other material, so with no researcher, or no fact found, it stops and says so."""
 
     def settle_clips(job: JobInfo, ctx: "StageContext", b: dict[str, Any]) -> list[dict[str, Any]]:
         """Where each played clip of the source comes from, settled once per job and kept (`jobs.clips`)."""
@@ -208,23 +222,30 @@ def make_script(runner: rewrite.Runner = rewrite.run, researcher: Optional[Resea
                 ctx.log(f"Clip {r['n']} ({r['who'] or 'speaker not named'}) could not be fetched at all, so its words are narrated with who said them. Find the clip and edit it in by hand.")
         return got["clips"]
 
-    def find_research(job: JobInfo, ctx: "StageContext", said: str) -> list[dict[str, Any]]:
+    def find_research(job: JobInfo, ctx: "StageContext", said: str, idea: bool = False) -> list[dict[str, Any]]:
         """The researched facts for a source that is too short, found once per job and kept (`jobs.research`).
-        A search that cannot be made is tried again with the stage; on the last try the script is written without."""
+        A search that cannot be made is tried again with the stage; on the last try the script is written without.
+        For a job made from an idea (`idea`) the facts are all it has: a search that fails, or finds nothing, stops
+        the job, and nothing is kept, so the next try searches again."""
         d = ctx.data
         have = d.research()
-        if have is not None or researcher is None:
+        if have is not None or (idea_researcher if idea else researcher) is None:
             return list((have or {}).get("found") or [])
         model = d.model("research")
         try:
-            r = researcher(job.title, d.published(), said, model)
+            r = idea_researcher(said, time.strftime("%Y-%m-%d"), model) if idea else researcher(job.title, d.published(), said, model)
         except ModelError as e:
             d.add_cost(float(getattr(e, "cost", 0.0) or 0.0))
+            if idea:
+                ctx.fail(f"The research for this idea did not work. {e}", cause=e)
             if not e.retry or not ctx.last_try:
                 ctx.fail(f"The research for added context did not work. {e}", cause=e)
             ctx.log(f"The research for added context did not work ({e}), so the script is written without it")
             return []
         d.add_cost(r["cost"])
+        if idea and not r["facts"]:
+            ctx.log(f"Research by {model}: no usable fact in {r.get('pages', 0)} pages, ${r['cost']:.4f}")
+            return []
         d.set_research({"found": r["facts"], "facts": [], "cost": r["cost"], "pages": r.get("pages"), "added_seconds": 0.0, "note": ""})
         ctx.log(f"Research by {model}: {len(r['facts'])} usable facts from {r.get('pages', 0)} pages, ${r['cost']:.4f}"
                 + (f" ({len(r['dropped'])} dropped: not backed by the page they named, or from a page dated after the Short)" if r.get("dropped") else ""))
@@ -255,6 +276,15 @@ def make_script(runner: rewrite.Runner = rewrite.run, researcher: Optional[Resea
             if researcher is not None and d.research() is None:
                 ctx.log(f"The source would run about {shape['estimate']:.0f} s in this voice, under the {rewrite.HOUSE_FLOOR_SECONDS:.0f} s floor, so real context is researched to add to it")
             facts = find_research(job, ctx, " ".join(shape["beats"]))
+            b = dict(b, research=facts)
+        elif shape["mode"] == "present" and shape.get("kind") == "idea":
+            if idea_researcher is not None and d.research() is None:
+                ctx.log("This Short is made from your idea, so its facts are researched first")
+            facts = find_research(job, ctx, shape["news"], idea=True)
+            if not facts and not shape["beats"]:  # an idea taken from a video still has what that video states
+                ctx.fail(NO_FACTS_FOR_IDEA, retry=False)
+            if not facts:
+                ctx.log("No sourced fact was found by research, so the script rests on what the video this idea came from states")
             b = dict(b, research=facts)
         elif shape["mode"] == "present":
             if researcher is not None and d.research() is None:
@@ -829,6 +859,10 @@ def real_assemble(job: JobInfo, ctx: "StageContext") -> None:
     d = ctx.data
     if not d.breakdown():  # a sample job
         return fake_assemble(job, ctx)
+    ctx.progress(5)
+    found = d.popups()  # the people and articles the Short talks about, as pictures over it; None = nothing to do (popups.py)
+    if found is not None:
+        ctx.log(f"Pop-up pictures planned: {len(found['items'])} (${found['cost']:.4f}" + (f", {found['credits']:g} Higgsfield credits" if found["credits"] else "") + ")")
     ctx.progress(10)
     try:
         done = d.render()  # with the saved edit, if the Short has one (a job sent back here from Review keeps it)
@@ -858,7 +892,7 @@ def real_assemble(job: JobInfo, ctx: "StageContext") -> None:
 STAGES: list[Stage] = [
     Stage(0, "scan", "Scan", "Channels checked, over-performers found", "none"),
     Stage(1, "breakdown", "Breakdown", "Transcript, beats, what is on screen", "net", work=make_breakdown()),
-    Stage(2, "script", "Script", "30% rewrite. Waits for your OK", "net", gate=True, work=make_script(rewrite.run, research.run, clips.resolve, audit.run)),
+    Stage(2, "script", "Script", "30% rewrite. Waits for your OK", "net", gate=True, work=make_script(rewrite.run, research.run, clips.resolve, audit.run, research.idea)),
     Stage(3, "voice", "Voice", "Chunks through your cloned voice", "net", work=real_voice),
     Stage(4, "master", "Master", "Stitch, level to -14 LUFS", "cpu", work=real_master),
     Stage(5, "shots", "Shot plan", "Shots timed to the voice", "net", work=shots_worker()),

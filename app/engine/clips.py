@@ -34,7 +34,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Optional
 
-from . import footage, openrouter, procs, trace
+from . import footage, openrouter, procs, trace, tiktok
 from .errors import Failure
 
 MAX_CANDIDATES = 3            # originals looked at per clip
@@ -81,6 +81,11 @@ def download_short(video_id: str, cache: Path) -> Path:
     dest = cache / f"short_{video_id}.mp4"
     if dest.is_file() and dest.stat().st_size > 50_000:
         return dest
+    if tiktok.is_id(video_id):  # the source is a TikTok, not a YouTube Short
+        try:
+            return tiktok.download(video_id, cache, name=f"short_{video_id}")
+        except tiktok.TikTokError as e:
+            raise ClipError(str(e), retry=e.retry) from None
     cache.mkdir(parents=True, exist_ok=True)
     p = _run([_yt(), "--no-warnings", "--no-playlist", "--ignore-config", "-f", "bv*[height<=1920][ext=mp4]+ba[ext=m4a]/b[ext=mp4]/b",
               "--merge-output-format", "mp4", "--max-filesize", "300M", "-o", str(cache / f"short_{video_id}.%(ext)s"), "--",

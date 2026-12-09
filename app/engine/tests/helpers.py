@@ -12,7 +12,7 @@ import unittest
 from dataclasses import replace
 from typing import Any, Callable, Optional
 
-from engine import qc, topics
+from engine import popups, qc, topics
 from engine.api import make_server
 from engine.samples import REWRITES
 from engine.scan import ChannelCheck
@@ -102,6 +102,7 @@ class EngineCase(unittest.TestCase):
                    scanner=scanner or (lambda ch: ChannelCheck(ch["channel_id"], None, [])), scan_interval=scan_interval,
                    voice_service=voice_service or FakeVoice(), topic_tools=topic_tools or quiet_topic_tools())
         e.qc_tools = qc.Tools(off=True)  # the check of a rendered video asks a model: off, unless a test puts its own tools here
+        e.popup_tools = popups.Tools(off=True)  # the pop-up pictures ask a model and the web: off, unless a test puts its own tools here
         self._engines.append(e)
         if approve_scripts is not None:
             e.set_approve_scripts(approve_scripts)

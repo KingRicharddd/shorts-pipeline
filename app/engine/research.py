@@ -157,7 +157,7 @@ def page_date(page: dict[str, Any]) -> str:
     return _day("-".join((m.group(1), m.group(3), m.group(4)) if m.group(1) else m.group(5, 6, 7)))
 
 
-def tie(facts: list[dict[str, str]], citations: list[dict[str, str]], published: str = "") -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
+def tie(facts: list[dict[str, str]], citations: list[dict[str, str]], published: str = "", most: int = MAX_FACTS) -> tuple[list[dict[str, Any]], list[dict[str, str]]]:
     """Keep only facts tied to a page the search really returned: (kept, dropped with "why"). A kept fact carries
     the search's own address and title, and the page's date (`source_date`, None when it has none that can be
     read). The model's word that a page says something is never enough. `published` is when the Short was
@@ -186,10 +186,52 @@ def tie(facts: list[dict[str, str]], citations: list[dict[str, str]], published:
         else:
             kept.append({"text": f["text"], "source_title": page["title"] or f["source_title"] or address(page["url"]), "source_url": page["url"],  # type: ignore[index]
                          "source_date": when or None})
-    return kept[:MAX_FACTS], dropped
+    return kept[:most], dropped
 
 
 Chat = Callable[[dict[str, Any]], dict[str, Any]]
+
+# -- an original idea ---------------------------------------------------------------------------------
+# A job made from an idea has no source Short (owner, 2026-12-08): every fact of its script comes from here, so more
+# is asked for than for a thin source, and a second search is made when the first leaves too little to fill a Short.
+IDEA_FACTS = 12
+IDEA_ENOUGH = 6
+IDEA_PROMPT = """You gather the facts for a short gaming video made from an idea. You get the idea in the editor's own words: a topic, and perhaps an angle or a direction to take. Web search results come with this request.
+
+Pick up to {most} facts from the search results that a 75 second video on this idea needs: what the thing is and what happened, the names, numbers and dates that matter, how it came about, who it affects, how players or the press received it, and what is still not known.
+
+Rules:
+- Only what a search result states outright. Copy every name, number and date exactly as the result gives it. Add nothing from memory.
+- About THIS idea: the game, company, person or event it names, and the angle it asks for. Not general trivia.
+- Today is {date}. Prefer what is current; when results disagree, use the newest and skip what it contradicts.
+- Nothing speculative as fact. A rumour, leak, estimate or opinion is only usable when worded as one, with who said it ("Bloomberg reported that...", "the studio's CEO said...").
+- Prefer the publisher's, developer's or platform holder's own pages and well known gaming, tech or business outlets. Never forums, social posts, fan wikis or video pages.
+- No two facts that say the same thing, and no more than 4 facts from any one page: a video built on one article is that article read aloud.
+- When the idea asks a question or takes an angle, pick the facts that answer it before the ones that merely concern the same game.
+- Each fact is one or two plain sentences that make sense on their own.
+
+Reply with JSON only, no code fence:
+{{"facts": [{{"text": "the fact", "source_url": "the exact address of the search result it comes from", "source_title": "that result's title"}}]}}
+If the results hold nothing usable, reply {{"facts": []}}."""
+
+
+def idea_messages(idea: str, today: str, angle: str = "") -> list[dict[str, Any]]:
+    asked = " ".join(re.sub(r"[^\w\s'’\"“”.,:;!?&$%/+-]", " ", idea).split())[:300]
+    return [{"role": "system", "content": IDEA_PROMPT.format(most=IDEA_FACTS, date=today or "an unknown date") + "\n\nThe idea:\n" + idea},
+            {"role": "user", "content": f"{asked}: {angle or 'the facts, names, numbers and dates'}"}]
+
+
+def idea(text: str, today: str, model: str, chat: Optional[Chat] = None) -> dict[str, Any]:
+    """The facts for a Short made from an idea: the same result as `search`. One search for the facts, and a second
+    for how it was received when the first leaves fewer than IDEA_ENOUGH; what both found is put together. Raises
+    ModelError when a request fails; finding nothing is not an error."""
+    got = search("", "", "", model, chat, asked=idea_messages(text, today), most=IDEA_FACTS)
+    if len(got["facts"]) < IDEA_ENOUGH:
+        again = search("", "", "", model, chat, asked=idea_messages(text, today, "background, how it came about and how players and the press reacted"), most=IDEA_FACTS)
+        have = {f["text"].lower() for f in got["facts"]}
+        got = {"facts": (got["facts"] + [f for f in again["facts"] if f["text"].lower() not in have])[:IDEA_FACTS], "dropped": got["dropped"] + again["dropped"],
+               "pages": got["pages"] + again["pages"], **{k: got[k] + again[k] for k in ("cost", "tokens_in", "tokens_out")}}
+    return got
 
 
 def run(title: str, published: str, said: str, model: str, chat: Optional[Chat] = None) -> dict[str, Any]:
@@ -205,12 +247,14 @@ def run(title: str, published: str, said: str, model: str, chat: Optional[Chat] 
     return got
 
 
-def search(title: str, published: str, said: str, model: str, chat: Optional[Chat] = None) -> dict[str, Any]:
+def search(title: str, published: str, said: str, model: str, chat: Optional[Chat] = None, asked: Optional[list[dict[str, Any]]] = None,
+           most: int = MAX_FACTS) -> dict[str, Any]:
     """One search-backed request: {"facts": [{"text", "source_title", "source_url", "source_date"}], "dropped": [...], "pages": how
     many pages the search returned, "cost", "tokens_in", "tokens_out"}. Raises ModelError in plain words when the
-    request fails or the answer cannot be read; finding nothing is not an error."""
+    request fails or the answer cannot be read; finding nothing is not an error. `asked` is the request's own messages
+    when it is not about a source Short (`idea`), and `most` how many facts it may keep."""
     reply = (chat or openrouter.chat)({
-        "model": model, "temperature": 0.2, "messages": messages(title, published, said),
+        "model": model, "temperature": 0.2, "messages": asked or messages(title, published, said),
         "plugins": [{"id": "web", "engine": ENGINE, "max_results": MAX_RESULTS, "exclude_domains": list(BLOCKED)}],
     })
     base = {"cost": float(reply.get("cost") or 0.0), "tokens_in": int(reply.get("tokens_in") or 0), "tokens_out": int(reply.get("tokens_out") or 0)}
@@ -220,7 +264,7 @@ def search(title: str, published: str, said: str, model: str, chat: Optional[Cha
     except openrouter.ModelError as e:
         e.cost = base["cost"]  # type: ignore[attr-defined]  # paid for all the same: the caller counts it
         raise
-    kept, dropped = tie(facts, citations, published)
+    kept, dropped = tie(facts, citations, published, most)
     trace.note("fact", what="Research: what the search returned and what was kept",
                value=f"{len(citations)} pages: {[c['url'] for c in citations]}. Kept {len(kept)} of {len(facts)} facts. Dropped: {[(d['text'][:80], d['why']) for d in dropped] or 'none'}.")
     return {"facts": kept, "dropped": dropped, "pages": len(citations), **base}

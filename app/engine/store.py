@@ -19,9 +19,9 @@ from .errors import EngineStopping
 JOB_FIELDS = {
     "title", "channel", "multiple", "stage", "progress", "status", "note",
     "script", "variant", "master", "shots", "fail_once", "views", "breakdown", "cost", "written", "credits", "video", "no_median",
-    "edit", "rendered", "sources", "tries", "source_seconds", "research", "clips", "script_plan", "qc", "publish", "own", "brief", "closed",
+    "edit", "rendered", "sources", "tries", "source_seconds", "research", "clips", "script_plan", "qc", "publish", "own", "brief", "closed", "idea", "popups",
 }
-JSON_FIELDS = ("edit", "rendered", "sources", "tries", "research", "clips", "script_plan", "qc", "publish", "own", "brief")  # stored as JSON, None when there is nothing
+JSON_FIELDS = ("edit", "rendered", "sources", "tries", "research", "clips", "script_plan", "qc", "publish", "own", "brief", "idea", "popups")  # stored as JSON, None when there is nothing
 CHANNEL_FIELDS = {"name", "channel_id", "subs", "games"}
 
 # Columns added after 0.1.x. Each is added to an older database when it is opened (see Store._migrate).
@@ -47,6 +47,7 @@ JOB_COLUMNS_ADDED = (
     ("source_seconds", "REAL"),  # how long the source Short is, for the candidate card
     ("research", "TEXT"),        # JSON: the researched context of a source that was too short (research.py)
     ("clips", "TEXT"),           # JSON: the played clips of this Short and where each comes from (clips.py)
+    ("popups", "TEXT"),          # JSON: the pictures that pop up over this Short (popups.py); NULL = never planned
     ("script_plan", "TEXT"),     # JSON: what the last model draft was: its mode, estimated length, match, and what each block is
     # The check of the rendered video (qc.py; JSON, NULL = never checked): {"checked_at", "passes", "ok", "issues": [{"shot",
     # "kind", "text", "fixed"}], "error", "stamp": the `stamp` of the video it is about}.
@@ -59,6 +60,9 @@ JOB_COLUMNS_ADDED = (
     ("own", "TEXT"),
     # What the user asked of this Short when it was started again (links.py; JSON, NULL = nothing): {"notes", "links": [{"video", "note", "start", "end"}]}.
     ("brief", "TEXT"),
+    # An original idea this job is made from instead of a source Short (JSON, NULL = it has a source Short):
+    # {"text": the idea or direction, in the user's own words}. See Engine.add_idea and stages.idea_breakdown.
+    ("idea", "TEXT"),
     # When the user closed this approved Short (time.time(); NULL = on the board). A closed job is left out of the board
     # and can be brought back until the engine next starts, which removes it for good (Engine._purge_closed).
     ("closed", "REAL"),
@@ -285,9 +289,9 @@ class Store:
 
     def jobs_brief(self) -> list[dict[str, Any]]:
         """Just the fields the board needs, oldest first. A closed job is not on the board."""
-        rows = [dict(r) for r in self._all("SELECT id, title, channel, multiple, stage, progress, status, note, video_id, published, views, topic, no_median, tries, source_seconds, clips, research, qc, video, shots FROM jobs WHERE closed IS NULL ORDER BY id")]
+        rows = [dict(r) for r in self._all("SELECT id, title, channel, multiple, stage, progress, status, note, video_id, published, views, topic, no_median, tries, source_seconds, clips, research, qc, video, shots, idea FROM jobs WHERE closed IS NULL ORDER BY id")]
         for r in rows:
-            for k in ("tries", "clips", "research", "qc", "video"):
+            for k in ("tries", "clips", "research", "qc", "video", "idea"):
                 r[k] = json.loads(r[k]) if r[k] else None
             r["shots"] = json.loads(r["shots"]) if r["shots"] else []
         return rows
